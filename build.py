@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""Build two standalone pstack adapters from a pinned upstream Git tree."""
+"""Build reproducible pstack adapters from a pinned upstream Git tree."""
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import zipfile
+from pathlib import Path
 
+from src.browser import build_browser
+from src.platforms import matrix
+from src.portable import fingerprint, payload
 from src.render import render
+from src.skill_bundle import build_skill_bundle
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 UPSTREAM = "https://github.com/cursor/plugins.git"
 COMMIT = "21a2ea88a5d73022a8f8079f6a710399e343113b"
 TREE = "defc4895e1ba72b7192d051a9560ee9d0c6ad363"
@@ -50,7 +54,7 @@ def make_zip(folder):
 
 def build(stage, source):
     checksums = []
-    for host in ["antigravity", "dsh"]:
+    for host in ["antigravity", "dsh", "universal"]:
         out = stage / host
         render(source, out, host)
         for name in ["LICENSE", "LICENSE.pstack"]:
@@ -58,7 +62,14 @@ def build(stage, source):
         info = {"version": VERSION, "host": host, "source": UPSTREAM, "commit": COMMIT,
                 "tree": TREE, "pstack": json.loads((source / "plugin.json").read_text())["version"]}
         (out / "upstream.json").write_text(json.dumps(info, indent=2) + "\n")
-        if host == "dsh":
+        if host == "universal":
+            shutil.copyfile(ROOT / "src/portable.py", out / "install.py")
+            shutil.copyfile(ROOT / "src/platforms.py", out / "platforms.py")
+            shutil.copyfile(ROOT / "docs/portable.md", out / "README.md")
+            (out / "PLATFORMS.md").write_text(matrix(), encoding="utf-8")
+            inventory = {k: fingerprint(v) for k, v in payload(out).items()}
+            (out / "inventory.json").write_text(json.dumps(inventory, sort_keys=True, indent=2) + "\n")
+        elif host == "dsh":
             for name in ["install.py", "dsh.mjs"]:
                 shutil.copyfile(ROOT / "src" / name, out / name)
             subprocess.run(["node", str(out / "dsh.mjs"), "build", VERSION], check=True)
@@ -73,6 +84,9 @@ def build(stage, source):
             (out / "assets").mkdir()
             shutil.copyfile(ROOT / "src/icon.svg", out / "assets/icon.svg")
         checksums.append(make_zip(out))
+    checksums.append(make_zip(build_skill_bundle(stage)))
+    html = build_browser(stage, VERSION)
+    checksums.append(hashlib.sha256(html.read_bytes()).hexdigest() + "  " + html.name)
     (stage / "SHA256SUMS").write_text("\n".join(checksums) + "\n")
 
 

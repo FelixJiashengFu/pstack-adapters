@@ -1,18 +1,18 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 from zipfile import ZipFile
 
 from build import COMMIT, ROOT, VERSION
 from src.render import ROLES
 
 DIST = ROOT / "dist"
-PACKS = [DIST / "antigravity", DIST / "dsh"]
+PACKS = [DIST / name for name in ("antigravity", "dsh", "universal")]
 
 
 class PackageTests(unittest.TestCase):
@@ -29,7 +29,9 @@ class PackageTests(unittest.TestCase):
                 self.assertTrue(json.loads(header.split("description: ")[1]))
                 self.assertTrue(body.strip())
                 self.assertIn(f"skills/{name}/SKILL.md", (root / "CATALOG.md").read_text())
-        self.assertEqual(*(set(x.name for x in (r / "skills").iterdir()) for r in PACKS))
+        names = {x.name for x in (PACKS[0] / "skills").iterdir()}
+        for root in PACKS[1:]:
+            self.assertEqual(names, {x.name for x in (root / "skills").iterdir()})
 
     def test_references_and_host_names(self):
         for root in PACKS:
@@ -42,7 +44,13 @@ class PackageTests(unittest.TestCase):
                     if ":" not in ref and not ref.startswith("#"):
                         self.assertTrue((file.parent / ref.split("#")[0]).exists(), (file, ref))
             mode = (root / "skills/pstack-poteto-mode/SKILL.md").read_text()
-            self.assertIn("invoke_subagent" if root.name == "antigravity" else "pstack_delegate", mode)
+            dispatch = {"antigravity": "invoke_subagent", "dsh": "pstack_delegate",
+                        "universal": "Check the current host's agent list"}
+            self.assertIn(dispatch[root.name], mode)
+            self.assertNotIn("Cursor's a bounded", mode)
+            for role in ROLES:
+                brief = root / "skills/pstack-poteto-mode/references/roles" / (role + ".md")
+                self.assertEqual(brief.read_bytes(), (ROOT / "src/agents" / brief.name).read_bytes())
             self.assertTrue((root / "skills/pstack-poteto-mode/worker.md").is_file())
 
     def test_agents(self):
@@ -80,7 +88,7 @@ class PackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as home:
             repo = Path(home) / "project name"
             repo.mkdir()
-            env = dict(HOME=home, PATH=os.environ["PATH"], GIT_CONFIG_NOSYSTEM="1")
+            env = {"HOME": home, "PATH": os.environ["PATH"], "GIT_CONFIG_NOSYSTEM": "1"}
             def git(*args):
                 subprocess.run(["git", *args], env=env, cwd=repo, check=True, capture_output=True)
             git("init", "-q", "-b", "main")

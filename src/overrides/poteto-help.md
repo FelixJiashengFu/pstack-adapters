@@ -14,4 +14,4 @@ Give one concrete next step in the user's language. For a new user, suggest psta
 | Review a diff with independent evidence | pstack-interrogate |
 | Build a regression test | pstack-tdd |
 
-The parent coordinates work. poteto-agent handles engineering steps. comment-sicko reviews comments and only removes them with cleanup permission. Inspect actual host availability before claiming workers are active. For all skills read the bundled CATALOG.md. Do not promise a cloud environment, a model switch, persistent history or an unattended merge.
+The parent coordinates work. poteto-agent handles engineering steps. comment-sicko reviews comments and only removes them with cleanup permission. Inspect actual host availability before claiming workers are active. For all skills read the [catalog](../pstack-poteto-mode/references/catalog.md). Do not promise a cloud environment, a model switch, persistent history or an unattended merge.
