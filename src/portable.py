@@ -6,45 +6,39 @@ import json
 import os
 import re
 import shutil
-import stat
 import sys
 from contextlib import ExitStack
 from pathlib import Path
 
 if __package__:
+    from .pack_files import EXECUTABLE, download_metadata, missing_permissions, plain
     from .platforms import ALIASES, HOSTS, ROLES, agent_text
 else:
-    sys.dont_write_bytecode = True
-    from platforms import ALIASES, HOSTS, ROLES, agent_text
+    from operator import itemgetter
+    from runpy import run_path
+
+    folder = Path(__file__).resolve().parent
+    EXECUTABLE, download_metadata, missing_permissions, plain = itemgetter(
+        "EXECUTABLE", "download_metadata", "missing_permissions", "plain"
+    )(run_path(str(folder / "pack_files.py")))
+    ALIASES, HOSTS, ROLES, agent_text = itemgetter("ALIASES", "HOSTS", "ROLES", "agent_text")(
+        run_path(str(folder / "platforms.py"))
+    )
 
 RECEIPT = ".pstack-adapters.json"
 STAGE = ".pstack-adapters.stage"
 SKILL = re.compile(r"pstack-[a-z0-9]+(?:-[a-z0-9]+)*")
-EXECUTABLE = {
-    "pstack-poteto-mode/scripts/watch-pr/watch-pr",
-    "pstack-poteto-mode/scripts/worktree-audit.sh",
-    "pstack-show-me-your-work/scripts/log.sh",
-    "pstack-statechart/scripts/statechart",
-    "pstack-statechart/scripts/test/java.ts",
-}
 
 
-def plain(path):
-    info = path.lstat()
-    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-        raise ValueError(f"Link or junction is not managed: {path}")
-    if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
-        raise ValueError(f"Unsupported entry: {path}")
-    return stat.S_ISDIR(info.st_mode)
-
-
-def inspect(path):
+def inspect(path, *, download=False):
     if not plain(path):
         return {"": path.read_bytes()}
     result = {}
 
     def visit(folder):
         for item in folder.iterdir():
+            if download and download_metadata(item):
+                continue
             key = item.relative_to(path).as_posix()
             if plain(item):
                 result[key] = None
@@ -70,9 +64,11 @@ def payload(bundle):
         raise ValueError("Expected skills/ and agents/ directories")
     units = {}
     for path in skills.iterdir():
+        if download_metadata(path):
+            continue
         if not SKILL.fullmatch(path.name):
             raise ValueError(f"Unexpected skill directory: {path}")
-        files = inspect(path)
+        files = inspect(path, download=True)
         if not files.get("SKILL.md"):
             raise ValueError(f"Missing skill: {path}")
         units[path.name] = files
@@ -240,6 +236,10 @@ def manage(action, root, personal, keys, units, *, skills_only=False, dry_run=Fa
         raise ValueError(f"Check the unfinished operation before retrying: {root / STAGE}")
     raw = receipt_bytes(root)
     old, hashes = read_receipt(raw, personal, units)
+    if action == "check" and not keys:
+        keys = set(old)
+        if not keys:
+            raise ValueError(f"No installed targets in {root}")
     targets = old.copy()
     for key in keys:
         if action == "uninstall":
@@ -253,10 +253,16 @@ def manage(action, root, personal, keys, units, *, skills_only=False, dry_run=Fa
     removed = hashes.keys() - wanted.keys()
     final = {k: v for k, v in hashes.items() if k not in removed}
     changes, actual = {}, {}
+    issues = []
     for rel in sorted(requested.keys() | removed):
-        current = disk_hash(root, rel)
+        try:
+            current = disk_hash(root, rel)
+        except (OSError, ValueError) as error:
+            issues.append(str(error))
+            continue
         if current is not None and current != hashes.get(rel):
-            raise ValueError(f"Unmanaged path or local changes: {root / rel}")
+            issues.append(f"Unmanaged path or local changes: {root / rel}")
+            continue
         actual[rel] = current
         if rel in removed:
             if current is not None:
@@ -265,10 +271,16 @@ def manage(action, root, personal, keys, units, *, skills_only=False, dry_run=Fa
         host, name = requested[rel]
         files = adapt(host, personal, name, units[name])
         final[rel] = fingerprint(files)
-        if current != final[rel]:
-            if action == "check":
-                raise ValueError(f"Missing or outdated installation: {root / rel}")
+        outdated = current != final[rel]
+        missing = [] if outdated else missing_permissions((root / rel).parent, name)
+        if action == "check":
+            if outdated:
+                issues.append(f"Missing or outdated installation: {root / rel}")
+            issues.extend(f"Missing execute permission: {path}" for path in missing)
+        elif outdated or missing:
             changes[rel] = files
+    if issues:
+        raise ValueError("\n".join(issues))
 
     print(f"{'Dry run: ' if dry_run else ''}{action} {', '.join(sorted(keys))} in {root}")
     for key in sorted(keys):
@@ -277,8 +289,11 @@ def manage(action, root, personal, keys, units, *, skills_only=False, dry_run=Fa
         agents = targets.get(key, old.get(key))
         roles = ", ".join(host.agent_path(personal, role) for role in ROLES) if agents else "inline roles"
         print(f"  {key}: {base}/skills (60 skills), {roles}")
+    if action == "check":
+        print(f"OK: {len(requested)} managed paths verified")
+        return
     print(f"{len(changes)} paths to change; registered targets: {', '.join(sorted(targets)) or 'none'}")
-    if action == "check" or dry_run or (not changes and old == targets and hashes == final):
+    if dry_run or (not changes and old == targets and hashes == final):
         return
     state = {"schema": 1, "personal": personal, "targets": targets, "hashes": final} if targets else None
     apply(root, changes, actual, state, raw)
@@ -290,7 +305,8 @@ def main():
     actions.add_parser("list", help="Show target IDs, paths and agent formats")
     for action in ("install", "check", "uninstall"):
         parser = actions.add_parser(action)
-        parser.add_argument("targets", nargs="+", help="one or more target IDs from list")
+        parser.add_argument("targets", nargs="*" if action == "check" else "+",
+                            help="target IDs from list (check defaults to all installed targets)")
         scope = parser.add_mutually_exclusive_group(required=True)
         scope.add_argument("--user", action="store_true", help="use the current user's home")
         scope.add_argument("--project", type=Path, metavar="PATH", help="existing project root")

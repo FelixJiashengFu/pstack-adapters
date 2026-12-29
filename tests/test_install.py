@@ -1,4 +1,4 @@
-import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+from src import install as installer
 
 SCRIPT = Path(__file__).resolve().parents[1] / "src" / "install.py"
 
@@ -26,9 +28,10 @@ class InstallerTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(file)
         shutil.copy2(SCRIPT, self.bundle / "install.py")
+        shutil.copy2(SCRIPT.with_name("pack_files.py"), self.bundle / "pack_files.py")
 
     def cli(self, *args, ok=True):
-        result = subprocess.run([sys.executable, str(self.bundle / "install.py"), *args],
+        result = subprocess.run([sys.executable, "-I", str(self.bundle / "install.py"), *args],
                                 env={**os.environ, "DSH_HOME": str(self.home)},
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0 if ok else 1, result.stderr)
@@ -89,6 +92,44 @@ class InstallerTest(unittest.TestCase):
         self.cli("uninstall")
         self.assertFalse(self.target.exists())
 
+    def test_missing_node_modules_still_requires_detaching_referring_profile(self):
+        self.cli("install")
+        manifest = self.home / "profiles/web/package.json"
+        manifest.parent.mkdir(parents=True)
+        def reference(value):
+            data = {"dependencies": {"dsh-pstack-adapters": value}}
+            manifest.write_text(json.dumps(data))
+        reference("link:../../pstack-adapters")
+        self.cli("uninstall", ok=False)
+        self.assertTrue(self.target.exists())
+        self.assertTrue(self.link.is_dir())
+        manifest.write_text('{"dependencies":null}')
+        self.cli("uninstall", ok=False)
+        self.assertTrue(self.target.exists())
+        reference("link:../../somewhere-else")
+        self.cli("uninstall")
+        self.assertTrue(manifest.is_file())
+
+    @unittest.skipIf(os.name == "nt", "Windows does not use Unix execute bits")
+    def test_restore_script_modes_lost_in_a_zip_extractor(self):
+        relative = "skills/pstack-poteto-mode/scripts/worktree-audit.sh"
+        source = self.bundle / relative
+        source.parent.mkdir(parents=True)
+        source.write_text("#!/bin/sh\n")
+        (source.parent.parent / "SKILL.md").write_text("test")
+        source.chmod(0o644)
+        self.cli("install")
+        installed = self.target / relative
+        self.assertTrue(os.access(installed, os.X_OK))
+        self.assertFalse(os.access(source, os.X_OK))
+        installed.chmod(0o644)
+        self.cli("check", ok=False)
+        self.cli("install", "--dry-run")
+        self.assertFalse(os.access(installed, os.X_OK))
+        self.cli("install")
+        self.cli("check")
+        self.assertTrue(os.access(installed, os.X_OK))
+
     def test_untracked_files_are_never_deleted(self):
         self.cli("install")
         for name in (".DS_Store", "._SKILL.md", "node_modules"):
@@ -127,9 +168,6 @@ class InstallerTest(unittest.TestCase):
     def test_rollback_failed_upgrade(self):
         self.cli("install")
         (self.bundle / "skills/pstack-b").rename(self.bundle / "skills/pstack-c")
-        spec = importlib.util.spec_from_file_location("installer", SCRIPT)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
         rename = Path.rename
 
         def fail_swap(path, to):
@@ -138,7 +176,7 @@ class InstallerTest(unittest.TestCase):
             return rename(path, to)
 
         with patch.object(Path, "rename", fail_swap), self.assertRaises(OSError):
-            module.manage("install", self.home, self.bundle)
+            installer.manage("install", self.home, self.bundle)
         self.cli("check")
         self.assertTrue((self.link / "SKILL.md").is_file())
         self.assertFalse(os.path.lexists(self.link.with_name("pstack-c")))

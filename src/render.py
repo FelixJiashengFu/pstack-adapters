@@ -148,6 +148,43 @@ def translate(text, host, names):
     return text + "\n"
 
 
+def skip_development_files(directory, names):
+    folder = Path(directory)
+    if folder.name == "scripts" and folder.parent.name == "statechart":
+        return {"test", "tsconfig.json"}
+    if folder.name == "scripts" and folder.parent.name == "poteto-mode":
+        return {"bootstrap.ts", "bun.lock"}
+    if folder.name == "watch-pr" and folder.parent.parent.name == "poteto-mode":
+        return {name for name in names if name.endswith((".test.ts", ".test-helper.ts", ".compile.ts", "tsconfig.json"))}
+    return set()
+
+
+def package_tools(target):
+    scripts = target / "scripts"
+    manifest = scripts / "package.json"
+    upstream = json.loads(manifest.read_text())
+    runtime = {key: upstream[key] for key in ("name", "private", "type")}
+    manifest.write_text(json.dumps(runtime, indent=2) + "\n")
+    if target.name != "pstack-poteto-mode":
+        return
+
+    watcher = scripts / "watch-pr"
+    for src, dest in (("watch-pr", "watch-pr"), ("watch-run.ts", "run.ts"), ("watch-options.ts", "options.ts")):
+        copyfile(HERE / "overrides" / src, watcher / dest)
+    cli = watcher / "cli.ts"
+    original = cli.read_text()
+    imports = original[original.index("import {\n  GhGitHubReader"):original.index("export interface CliOptions")]
+    imports = imports.replace("nonEmpty, parsePrNumber", "nonEmpty")
+    body = original[original.index("export interface CliRuntime"):]
+    start = body.index("  let options: CliOptions;")
+    end = body.index("  const render = options.pretty")
+    cli.write_text('import { setTimeout as delay } from "node:timers/promises";\n'
+                   'import { readOptions } from "./options.ts";\n'
+                   'export { parseArgs } from "./options.ts";\n' + imports + body[:start]
+                   + '  const options = readOptions(argv, runtime);\n'
+                   '  if (typeof options === "number") return options;\n' + body[end:])
+
+
 def render(source, out, host):
     out.mkdir(parents=True, exist_ok=True)
     paths = sorted((source / "skills").glob("*/SKILL.md"))
@@ -158,7 +195,9 @@ def render(source, out, host):
     for skill in paths:
         name = skill.parent.name
         target = out / "skills" / registered(name)
-        copytree(skill.parent, target)
+        copytree(skill.parent, target, ignore=skip_development_files)
+        if name in {"poteto-mode", "statechart"}:
+            package_tools(target)
         _, front, body = skill.read_text().split("---", 2)
         desc = translate(description(name, front), host, names).strip()
         if (HERE / "overrides" / (name + ".md")).is_file():

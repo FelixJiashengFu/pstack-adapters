@@ -12,8 +12,9 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from build import ROOT, VERSION
+from src.pack_files import EXECUTABLE
 from src.platforms import HOSTS, ROLES
-from src.portable import EXECUTABLE, RECEIPT, STAGE, apply, load_bundle, manage
+from src.portable import RECEIPT, STAGE, apply, load_bundle, manage
 
 PACK = ROOT / "dist/universal"
 MAIN = "pstack-poteto-mode"
@@ -114,7 +115,7 @@ class PortableTests(unittest.TestCase):
         with ZipFile(PACK.parent / f"pstack-universal-{VERSION}.zip") as archive:
             archive.extractall(folder)
         def invoke(*args, success=True):
-            r = subprocess.run([sys.executable, str(folder / "install.py"), *args],
+            r = subprocess.run([sys.executable, "-I", str(folder / "install.py"), *args],
                                cwd=self.root, capture_output=True, text=True, check=False,
                                env={**os.environ, "HOME": str(self.root), "USERPROFILE": str(self.root)})
             self.assertEqual(r.returncode == 0, success, r.stdout + r.stderr)
@@ -123,17 +124,73 @@ class PortableTests(unittest.TestCase):
         invoke("install", "unknown", "--user", success=False)
         invoke("install", "codex", success=False)
         invoke("install", "codex", "--project", str(folder), success=False)
+        invoke("check", "--user", success=False)
         invoke("install", "codex", "--user", "--dry-run")
         self.assertFalse(any(self.root.iterdir()))
         invoke("install", "codex", "qwen-code", "--user")
         self.assertTrue(self.entry.is_file())
         self.assertTrue((self.root / ".qwen/agents/comment-sicko.md").is_file())
         invoke("check", "codex", "qwen", "--user")
+        report = invoke("check", "--user")
+        self.assertIn("codex, qwen", report)
         invoke("uninstall", "codex", "qwen", "--user")
         self.assertFalse(self.entry.exists())
         (folder / "skills" / MAIN / "worker.md").write_text("corrupt")
         invoke("install", "claude", "--project", ".", success=False)
         self.assertFalse((self.root / ".claude").exists())
+
+    def test_download_metadata_is_not_installed_or_silently_deleted(self):
+        folder = self.root.parent / "download"
+        with ZipFile(PACK.parent / f"pstack-universal-{VERSION}.zip") as archive:
+            archive.extractall(folder)
+        (folder / "skills/.DS_Store").write_bytes(b"Finder")
+        (folder / "skills" / MAIN / "Thumbs.db").write_bytes(b"Explorer")
+        (folder / "skills" / MAIN / "._SKILL.md").write_bytes(b"\x00\x05\x16\x07resource fork")
+        loaded = load_bundle(folder)
+        self.assertEqual(loaded, self.full)
+        self.use("install", "codex", units=loaded)
+        stored = self.entry.parent / ".DS_Store"
+        self.assertFalse(stored.exists())
+        stored.write_bytes(b"user file")
+        with self.assertRaisesRegex(ValueError, "local changes"):
+            self.use("uninstall", "codex", units=loaded)
+        self.assertEqual(stored.read_bytes(), b"user file")
+        (folder / "skills" / MAIN / "._SKILL.md").write_bytes(b"ordinary file")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            load_bundle(folder)
+
+    @unittest.skipIf(os.name == "nt", "Windows does not use Unix execute bits")
+    def test_check_finds_all_broken_targets_and_install_repairs_executable(self):
+        self.use("install", "codex", "qwen", "pi", units=self.full)
+        tool = self.entry.parent / "scripts/worktree-audit.sh"
+        tool.chmod(0o644)
+        other = self.root / ".qwen/agents/poteto-agent.md"
+        other.unlink()
+        original = self.receipt.read_bytes()
+        with self.assertRaises(ValueError) as error:
+            self.use("check", units=self.full)
+        self.assertIn("worktree-audit.sh", str(error.exception))
+        self.assertIn(".qwen/agents/poteto-agent.md", str(error.exception))
+        self.assertEqual(self.receipt.read_bytes(), original)
+        self.assertFalse(os.access(tool, os.X_OK))
+        self.use("install", "codex", "qwen", units=self.full, dry_run=True)
+        self.assertFalse(os.access(tool, os.X_OK))
+        self.use("install", "codex", "qwen", units=self.full)
+        self.assertTrue(os.access(tool, os.X_OK))
+        self.use("check", units=self.full)
+
+    def test_check_scopes_and_shared_removal(self):
+        with self.assertRaisesRegex(ValueError, "No .*targets"):
+            self.use("check")
+        self.use("install", "codex", "pi", "qwen")
+        self.entry.write_text("user edit")
+        self.use("check", "qwen")
+        with self.assertRaisesRegex(ValueError, "local changes"):
+            self.use("check")
+        self.use("uninstall", "codex")
+        self.assertEqual(self.entry.read_text(), "user edit")
+        with self.assertRaisesRegex(ValueError, "local changes"):
+            self.use("uninstall", "pi")
 
     def test_refcount_and_role_lifecycle(self):
         self.use("install", "codex", "pi", "trae", "qoder", "qoder-cn")

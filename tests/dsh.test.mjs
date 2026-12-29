@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -54,6 +54,11 @@ test('DSH installs and removes the linked bundle without touching profile patche
     writeFileSync(path, '# Local override preserved\n[]\n')
     const before = read(path)
     for (let n = 0; n < 2; n++) manage('install', profile)
+    const binding = join(env.DSH_HOME, 'profiles', profile, 'node_modules', 'dsh-pstack-adapters')
+    assert.equal(realpathSync(binding), realpathSync(root))
+    unlinkSync(binding)
+    manage('install', profile)
+    assert.equal(realpathSync(binding), realpathSync(root))
     const output = dump()
     for (const role of roles) assert.match(output, new RegExp('id: preset-' + role))
     assert.match(output, /toolName: pstack_delegate/)
