@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import struct
 import unittest
 from zipfile import ZipFile
 
@@ -30,7 +31,13 @@ class DeliveryTests(unittest.TestCase):
         identifiers = re.findall(r'\bid="([^"]+)"', html.split('<script')[0])
         self.assertEqual(len(identifiers), len(set(identifiers)))
         library = json.loads(html.split('id="data">')[1].split('</script>')[0])
+        for item in library["items"]:
+            if "note" in item:
+                item["full"] = library["notes"][item.pop("note")] + item["full"]
         self.assertEqual(library["items"], list(entries(DIST / "universal")))
+        for lang in (0, 1):
+            samples = [item["example"][lang] for item in library["items"]]
+            self.assertEqual(len(set(samples)), 84)
         self.assertEqual(set(HOSTS), {row[0] for row in library["hosts"]})
         self.assertEqual(len({item["slug"] for item in library["items"]}), 84)
         for item in library["items"]:
@@ -40,12 +47,21 @@ class DeliveryTests(unittest.TestCase):
         self.assertNotIn("@@HASH@@", (site / "sw.js").read_text())
         manifest = json.loads((site / "manifest.webmanifest").read_text())
         self.assertEqual(manifest["scope"], "./")
-        self.assertTrue((site / manifest["icons"][0]["src"]).is_file())
+        sizes = []
+        for icon in manifest["icons"]:
+            file = site / icon["src"]
+            self.assertTrue(file.is_file())
+            if icon["type"] == "image/png":
+                width, height = struct.unpack(">II", file.read_bytes()[16:24])
+                self.assertEqual(icon["sizes"], f"{width}x{height}")
+                sizes.append(width)
+        self.assertEqual(sorted(sizes), [192, 512])
 
     def test_hosted_site_archive_is_exactly_the_deployed_directory(self):
         with ZipFile(DIST / f"pstack-web-{VERSION}.zip") as z:
             self.assertEqual(set(z.namelist()), {
-                ".nojekyll", "icon.svg", "index.html", "manifest.webmanifest", "sw.js",
+                ".nojekyll", "icon.svg", "icon-192.png", "icon-512.png",
+                "index.html", "manifest.webmanifest", "sw.js",
             })
             for name in z.namelist():
                 self.assertEqual(z.read(name), (DIST / "web" / name).read_bytes())

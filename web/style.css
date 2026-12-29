@@ -99,6 +99,10 @@ footer a { text-decoration:none; margin-left:auto }
 .guide-body h3:not(:first-child) { margin:24px 0 8px; padding-top:20px; border-top:1px solid var(--rule) }
 .guide-body select { margin-top:8px; padding:10px; font-size:16px }
 .guide-body details { margin-top:16px }
+.offline-line { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px; border-radius:8px; background:var(--soft); font-size:14px }
+#offlineState { display:flex; align-items:center; gap:8px; color:var(--muted) }
+#offlineState::before { content:''; display:block; width:8px; height:8px; border-radius:50%; background:currentColor }
+#offlineState[data-offline=ready],#offlineState[data-offline=local] { color:var(--accent) }
 #toast { position:fixed; bottom:calc(24px + var(--safe)); left:50%; transform:translateX(-50%); z-index:10; padding:12px 20px; background:var(--night); color:#fff; border-radius:10px; width:max-content; max-width:88vw; font-size:14px; pointer-events:none }
 #toast:empty { display:none }
 @media (min-width:901px) and (max-width:1050px) {
