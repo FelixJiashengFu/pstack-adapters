@@ -2,12 +2,12 @@
 """Manage a self-contained pstack package and its DSH skill links."""
 
 import argparse
-from contextlib import ExitStack
 import hashlib
 import os
-from pathlib import Path
 import shutil
 import sys
+from contextlib import ExitStack
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 RECEIPT = ".pstack-adapters.sha256"

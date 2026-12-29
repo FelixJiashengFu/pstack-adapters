@@ -4,11 +4,9 @@ import re
 from pathlib import Path
 from shutil import copyfile, copytree
 
+from .platforms import ROLES
+
 HERE = Path(__file__).resolve().parent
-ROLES = {
-    "poteto-agent": "Implement or verify a scoped engineering task using the pstack workflow.",
-    "comment-sicko": "Review comments and suppressions. Remove redundant comments only on request.",
-}
 DESCRIPTIONS = {
     "poteto-mode": "Coordinate a pstack engineering task. Choose a playbook, delegate scoped work and verify the result.",
     "make-bot-ui": "Build a local bot interface around a user-approved webhook or a test fixture.",
@@ -30,19 +28,28 @@ def registered(name):
 
 
 def host_info(host):
+    if host == "universal":
+        return ("Agent Skills", ".agents/skills", "~/.agents/skills",
+                ("Check the current host's agent list before delegating. If registered, select the "
+                "named role with its native tool. Include the goal, file scope, mode and acceptance check. "
+                "Otherwise use the matching brief under pstack-poteto-mode/references/roles/ inline. "
+                "A slash command in a playbook means to load the named sibling skill by the host's "
+                "supported method or read its SKILL.md directly."))
     if host == "dsh":
         return ("DeepSeek Harness", ".dsh/skills", "${DSH_HOME:-$HOME/.dsh}/skills",
-                "Use pstack_delegate with agent_preset, description and prompt. "
-                "Pass a self-contained task with the scope, mode, paths and acceptance check.")
+                ("Use pstack_delegate with agent_preset, description and prompt. "
+                 "Pass a self-contained task with the scope, mode, paths and acceptance check."))
+    if host != "antigravity":
+        raise ValueError(f"Unknown pack: {host}")
     return ("Google Antigravity", ".agents/skills", "~/.gemini/config/skills",
-            "Use invoke_subagent with the named agent and a self-contained task, scope, "
-            "mode, paths and acceptance check. Use only fields in the live tool schema.")
+            ("Use invoke_subagent with the named agent and a self-contained task, scope, "
+             "mode, paths and acceptance check. Use only fields in the live tool schema."))
 
 
 def description(name, front):
     if name in DESCRIPTIONS:
         return DESCRIPTIONS[name]
-    value = re.search(r"^description: (.+)$", front, re.M)[1]
+    value = re.search(r"^description: (.+)$", front, re.MULTILINE)[1]
     if value == ">-":
         return " ".join(s.strip() for s in front.splitlines() if s.startswith("  "))
     return json.loads(value) if value.startswith('"') else value
@@ -115,7 +122,10 @@ def translate(text, host, names):
         ("a Task subagent", "an engineering delegate"),
         ("a Cursor cloud agent", "an isolated engineering delegate"),
         ("`readonly: true`", "a read-only brief"),
+        ("Cursor's `/loop` command", "bounded retries with an explicit stop condition"),
+        ("`/loop 1h`", "a bounded hourly check if supported and authorized"),
         ("`/loop`", "a bounded verification loop"),
+        ("the todolist tool", "the host task list or a checklist in chat"),
         ("Use the `AskQuestion` tool (structured multi-choice)", "Ask a short multiple-choice question"),
         ("`AskQuestion`", "a direct question"),
         ("Invoked at the end of every other playbook.", "Run only when opening a PR is authorized."),
@@ -123,7 +133,7 @@ def translate(text, host, names):
         ("the `deslop` skill from the `cursor-team-kit` plugin (`/deslop`)", "the project's quality checks"),
         ("~/.cursor/skills", personal), (".cursor/skills", project), (".cursor/rules/**", "AGENTS.md"),
         ("Cursor's built-in `create-skill`", "the host's skill authoring guide"),
-        ("Cursor's `/loop` command", "bounded retries with an explicit stop condition"),
+        ("`CLAUDE.md`, `AGENTS.md`, ", "`CLAUDE.md`, "),
         ("Cursor's built-in babysit skill", "an unrelated monitoring workflow"),
         ("`subagent_type: generalPurpose`", "the poteto-agent role"),
         ("`generalPurpose`", "`poteto-agent`"), ("Task subagent", "engineering delegate"),
@@ -133,8 +143,8 @@ def translate(text, host, names):
     ]:
         text = text.replace(before, after)
     text = re.sub(r"`(?:claude-(?:fable|opus)|gemini-4-neon)[-\w]*`", "the inherited model", text)
-    text = re.sub(r"(?<![\w./-])/(%s)(?![\w-])" % names, lambda m: "/" + registered(m[1]), text)
-    text = re.sub(r"(?<=\.\./)(%s)(?=/)" % names, lambda m: registered(m[1]), text)
+    text = re.sub(rf"(?<![\w./-])/({names})(?![\w-])", lambda m: "/" + registered(m[1]), text)
+    text = re.sub(rf"(?<=\.\./)({names})(?=/)", lambda m: registered(m[1]), text)
     return text + "\n"
 
 
@@ -167,6 +177,10 @@ def render(source, out, host):
         (target / "SKILL.md").write_text(text)
         catalog.append(f"- [{registered(name)}](skills/{registered(name)}/SKILL.md) — {desc}")
     (out / "CATALOG.md").write_text("\n".join(catalog) + "\n")
+    references = out / "skills/pstack-poteto-mode/references"
+    (references / "catalog.md").write_text("\n".join(catalog).replace("](skills/", "](../../") + "\n")
+    for notice in ("LICENSE", "LICENSE.pstack"):
+        copyfile(HERE.parent / notice, references / notice)
     (out / "agents").mkdir()
     for role, desc in ROLES.items():
         body = (HERE / "agents" / (role + ".md")).read_text()
@@ -177,8 +191,11 @@ def render(source, out, host):
                 header += "skills: [../skills/pstack-poteto-mode]\n"
             body = header + "---\n\n" + body
             root = "~/.gemini/config/plugins/pstack-adapters/skills"
-        else:
+        elif host == "dsh":
             root = "${DSH_HOME:-$HOME/.dsh}/pstack-adapters/skills"
-        if role == "poteto-agent":
+        if role == "poteto-agent" and host != "universal":
             body += f"\nDefault installed skill directory on {host_info(host)[0]}: {root}/pstack-poteto-mode/.\n"
         (out / "agents" / (role + ".md")).write_text(body)
+        briefs = references / "roles"
+        briefs.mkdir(exist_ok=True)
+        copyfile(HERE / "agents" / (role + ".md"), briefs / (role + ".md"))

@@ -3,67 +3,86 @@
 [![Checks](https://github.com/FelixJiashengFu/pstack-adapters/actions/workflows/test.yml/badge.svg)](https://github.com/FelixJiashengFu/pstack-adapters/actions/workflows/test.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-147563)](LICENSE)
 [![Upstream](https://img.shields.io/badge/pstack-0.15.51-21395e)](https://github.com/cursor/plugins/tree/21a2ea88a5d73022a8f8079f6a710399e343113b/pstack)
+[English](docs/en.md) · [平台清单](docs/platforms.md) · [验证记录](docs/verification.md)
 
-把 [Lauren Tan 的 pstack](https://github.com/cursor/plugins/tree/main/pstack) 带到 **DeepSeek Harness** 和 **Google Antigravity**。两端各有 60 个工程技能、22 套任务流程和两个可点名调用的角色。
+将 [Lauren Tan（@poteto）的 pstack](https://github.com/cursor/plugins/tree/main/pstack) 带到你常用的 AI 助手。**60 个工程技能、22 套工作流、2 个角色**。可以在手机上复制一段指令，也可以把整套技能装进项目。
 
-[下载安装包](https://github.com/FelixJiashengFu/pstack-adapters/releases/latest) · [DSH 安装与卸载](docs/dsh.md) · [Antigravity 安装与卸载](docs/antigravity.md) · [English](docs/en.md)
+**[在浏览器打开](https://felixjiashengfu.github.io/pstack-adapters/) · [下载安装包](https://github.com/FelixJiashengFu/pstack-adapters/releases/latest) · [查看安装和卸载方法](docs/portable.md)**
 
-> 用 poteto-agent 复现并修复温度换算错误。让 comment-sicko 只读审查这次改动的注释，保留校准假设和单位。最后重跑原测试并报告结果。
+## 手机上直接用
 
-| 宿主 | 技能入口 | 子代理机制 |
+<table>
+<tr>
+<td width="260"><a href="https://felixjiashengfu.github.io/pstack-adapters/"><img src="docs/images/phone.png" width="240" alt="手机端修复 Bug 示例，包含任务输入、只读开关、提示词预览和复制按钮"></a></td>
+<td valign="top">
+
+### 扫码打开工作流
+
+<a href="https://felixjiashengfu.github.io/pstack-adapters/"><img src="docs/images/open.png" width="154" alt="打开 pstack 工程工作流的二维码"></a>
+
+1. 用荣耀 MagicOS、HarmonyOS、HarmonyOS NEXT 或其他现代浏览器打开页面。
+2. 在「目录」里搜索任务，或直接选择 [修复 Bug](https://felixjiashengfu.github.io/pstack-adapters/#bug-fix)、[开发功能](https://felixjiashengfu.github.io/pstack-adapters/#feature)、[代码审查](https://felixjiashengfu.github.io/pstack-adapters/#pstack-interrogate)。
+3. 填写任务，使用「通用对话」生成完整简版提示词。若目标编程助手已装技能，选「已装 pstack」。
+4. 复制到你选择的助手。剪贴板受限时可长按预览框复制，或导出 TXT。
+
+支持中英文切换、只读要求、收藏和完整英文指令。网页本地处理任务文本，无需 API 密钥。不会替你调用模型或执行代码。
+
+</td>
+</tr>
+</table>
+
+浏览器允许缓存时，首次加载完成后可离线重开。也可以保存[单文件 HTML](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-browser-0.2.0.html)，用允许本地网页运行脚本的浏览器打开。移动端通过浏览器适配，尚未在荣耀或鸿蒙真机逐一验收。未发布 APK、HAP 或系统助手原生插件。
+
+## 选哪个包
+
+| 你想做什么 | 下载 | 包含内容 |
 | --- | --- | --- |
-| DeepSeek Harness | `pstack-poteto-mode` | 两个原生 Agent Preset，通过 `pstack_delegate` 单独分派，保留已有工具 |
-| Google Antigravity | `pstack-poteto-mode` | 两个 Markdown Agent，可以直接选择，也可由 `invoke_subagent` 调用 |
+| 在电脑上安装一个或多个编程助手 | [通用安装包](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-universal-0.2.0.zip) | 44 个安装选项，含通用目录。21 项生成原生角色文件，其他选项使用技能里的角色说明。 |
+| 在支持上传技能的界面中导入 | [单技能 ZIP](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-skill-0.2.0.zip) | 一个 `pstack` 技能，附 84 份双语简版指令。纯 Markdown，无脚本。 |
+| 使用 DeepSeek Harness | [DSH 插件](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-dsh-0.2.0.zip) | 两个 Agent Preset 和独立的 `pstack_delegate`。[操作指南](docs/dsh.md) |
+| 使用 Google Antigravity | [Antigravity 插件](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-antigravity-0.2.0.zip) | 两个可选择或由 `invoke_subagent` 调用的角色。[操作指南](docs/antigravity.md) |
 
-## 快速安装
+下载后对照 [SHA256SUMS](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/SHA256SUMS)。在 macOS 用 `shasum -a 256 文件名`，Linux 用 `sha256sum 文件名`，Windows 用 `Get-FileHash 文件名`。
 
-下载需要的 ZIP，解压到一个新目录。下面的命令均从含有 `plugin.json` 或 `install.py` 的解压目录运行。两个安装包互相独立。
+**带上传入口的助手**可以按 [Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude)、[ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)、[腾讯 WorkBuddy](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market) 或 [QoderWork](https://help.aliyun.com/zh/lingma/qoderwork-skills) 的当前规则导入单技能包。若界面要求文件夹，选择解压后的 `pstack/`。导入选项取决于版本、账号和管理员策略。未逐一验证这些云端账户。
 
-**Antigravity**
+**普通聊天界面**可以直接粘贴网页生成的指令，例如 DeepSeek、豆包、千问、Kimi、元宝、文心、智谱清言、MiniMax、ChatGPT、Claude、Gemini、Grok，以及接受文本的 YOYO 或小艺对话。助手是否能读文件或运行测试取决于它本身的工具和授权。
 
-```sh
-agy plugin validate . --strict --json
-agy plugin install "$PWD"
-agy agents
-```
+## 在编程助手里使用
 
-**DeepSeek Harness**
+通用包解压到一个新目录，从包含 `install.py` 的目录运行。需要 Python 3.10+。将路径换成实际项目根目录。
 
 ```sh
-python3 install.py install --dry-run
-python3 install.py install
-python3 install.py check
-PSTACK_DSH="${DSH_HOME:-$HOME/.dsh}/pstack-adapters"
-node "$PSTACK_DSH/dsh.mjs" install headless
+python3 install.py list
+python3 install.py install codex --project "/path/to/project" --dry-run
+python3 install.py install codex --project "/path/to/project"
+python3 install.py check codex --project "/path/to/project"
 ```
 
-最后一行启用 Headless 的子代理。Web 用户将 `headless` 换成 `web`。桌面版可在插件页添加本地目录 `~/.dsh/pstack-adapters`，或在 macOS 退出已初始化的应用后将参数换成 `desktop`。只安装技能不会开启原生委派。
+- 国内常用入口包括 `qwen`、`kimi`、`trae-cn`、`qoder-cn`、`codebuddy`、`codearts`、`zcode`、`iflow`、`comate`、`minimax`。
+- 国际常用入口包括 `claude-code`、`codex`、`cursor`、`copilot`、`gemini`、`kiro`、`opencode`、`droid`、`grok`、`windsurf`。
+- 安装到个人目录时，用 `--user` 替换 `--project "路径"`。首次只添加技能可用 `--skills-only`。更新时重新运行 `install`。卸载时用相同的目标和作用域执行 `uninstall`。
+- 共享目录按已登记的平台保留。遇到本地改动、未管理的同名文件或符号链接会停止。请保留收据 `.pstack-adapters.json`。[全部路径、别名和格式](docs/platforms.md) · [冲突与回滚](docs/portable.md)
 
-## 先试哪个技能
+### 试一条真实任务
 
-| 任务 | 技能 |
+> 请用 pstack-poteto-mode 复现温度换算错误。让 poteto-agent 只修改转换函数和相关测试。让 comment-sicko 只读审查改动中的注释，保留校准假设和单位。重跑原用例，报告验证结果。如果无法委派请说明。
+
+| 目标 | 技能 |
 | --- | --- |
 | 选择工作流、了解能力 | `pstack-poteto-help` |
-| 设置本次会话的工作量和审查方式 | `pstack-setup` |
-| 实现功能、修复回归、检查结果 | `pstack-poteto-mode` |
-| 先梳理接口和数据结构 | `pstack-architect` |
+| 确认工具和工作预算 | `pstack-setup` |
+| 调查、修复、开发、验证 | `pstack-poteto-mode` |
+| 梳理接口和数据结构 | `pstack-architect` |
 | 拆分独立任务，汇总证据 | `pstack-swarm` |
-| 审查注释，标出需要重构的代码 | `pstack-no-comments` |
+| 审查注释，标出重构建议 | `pstack-no-comments` |
 | 比较多个设计或实现 | `pstack-arena` |
 
-完整清单见每个包内的 `CATALOG.md`。需要修改代码时说明范围和验证方式。只做审查时请写明「只读」。角色指令约束行为，实际文件权限由宿主决定。
+完整清单见通用包与两个独立插件里的 `CATALOG.md`。角色提示词用于说明职责，文件权限由宿主决定。只有明确要求清理时才删除冗余注释。源码许可、科研公式、假设、单位、引用和可执行指令应予保留。
 
-## 适配范围
+## 构建和验证
 
-- 全部技能加 `pstack-` 前缀，避免覆盖同名技能。两个专用角色保留上游名称并继承宿主模型。
-- 按宿主转换委派方法、项目技能目录、跨技能链接和历史记录范围。默认不读取其他客户端的聊天数据库。
-- `comment-sicko` 只在明确要求清理时删除冗余注释。科研公式、假设、单位、引用、编译指令和公开契约受到保护。
-- 宿主无法独立委派时，提示单代理执行。跨模型比较、云端工作区、后台调度、PR 自动化与外部工具取决于实际权限和可用服务。Bot UI 需要自备授权端点。部分可选脚本还需要 Bun、GitHub CLI 或专用验证工具。
-- 本项目为独立社区适配。构建只取固定上游提交中的技能和必要资源，不捆绑其他 Cursor 插件，也不携带个人账户、模型配置或 API 密钥。
-
-## 从源码构建
-
-使用 Python 3.10+、Node.js 24+、Git 与 tar，建议在 macOS 或 Linux 上构建。首次构建从 GitHub 拉取固定提交。也可以通过 `--checkout /path/to/cursor-plugins` 使用已有 Git 对象离线构建。构建会重新生成本项目的 `dist/`，请勿在产物目录内保留手工修改。
+在 macOS 或 Linux 上准备 Python 3.10+、Node.js 24+、Git 与 tar。首次构建拉取固定的上游提交。已有源码时可使用 `python3 -B build.py --checkout /path/to/cursor-plugins` 离线构建。构建会替换本项目托管的 `dist/`。
 
 ```sh
 git clone https://github.com/FelixJiashengFu/pstack-adapters.git
@@ -73,8 +92,8 @@ python3 -B -m unittest discover -s tests -v
 node --test tests/dsh.test.mjs
 ```
 
-本机装有 DSH、pnpm、agy 和 shasum 时，可运行 `./verify.sh`。它会检查两个 ZIP、技能及引用、安装和回滚、两个 DSH profile 的组合和卸载、Antigravity 严格校验。DSH 运行时测试使用回环地址上的模拟模型，检查真实子代理分派、角色提示词、技能加载与回传，不消耗付费模型额度。静态检查和模拟测试不代表任意模型的行为质量。
+`dist/web/` 可直接部署为静态站点。通过 `./verify.sh` 和[浏览器复测说明](docs/verification.md) 检查运行时。云端工作区、跨模型比较、后台调度、PR 操作和辅助脚本依赖宿主能力与用户授权。可选脚本可能需要 Bun、GitHub CLI 或专用验证工具。
 
-## 来源与授权
+## 上游与许可
 
-适配代码采用 [MIT](LICENSE)。构建以 [cursor/plugins@21a2ea8](https://github.com/cursor/plugins/tree/21a2ea88a5d73022a8f8079f6a710399e343113b/pstack) 为基线，核对目录树和许可证。技能原作者为 Lauren Tan，两个包均保留[上游 MIT 授权](LICENSE.pstack)与版本记录。
+本项目为独立社区适配，基于 [cursor/plugins@21a2ea8 的 pstack](https://github.com/cursor/plugins/tree/21a2ea88a5d73022a8f8079f6a710399e343113b/pstack)。[Cursor 与 Claude Code 的上游原版](https://github.com/cursor/plugins/blob/21a2ea88a5d73022a8f8079f6a710399e343113b/pstack/README.md)也可直接使用。构建核对 Git 目录树与授权，保留 [Lauren Tan 的 MIT 许可](LICENSE.pstack)。适配代码使用 [MIT](LICENSE)。

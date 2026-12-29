@@ -6,6 +6,9 @@ python3 -B -m unittest discover -s tests -v
 PSTACK_DSH_INTEGRATION=1 node --test tests/dsh.test.mjs
 node dist/dsh/dsh.mjs verify
 node tests/probe_presets.mjs dist/dsh
+if command -v qwen >/dev/null; then
+  python3 -B tests/probe_qwen.py
+fi
 for path in dist/antigravity dist/pstack-antigravity-*.zip; do
   agy plugin validate "$path" --strict --json | python3 -c '
 import json,sys

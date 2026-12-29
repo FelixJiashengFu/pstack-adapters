@@ -1,11 +1,11 @@
 import importlib.util
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "src" / "install.py"
@@ -30,7 +30,7 @@ class InstallerTest(unittest.TestCase):
     def cli(self, *args, ok=True):
         result = subprocess.run([sys.executable, str(self.bundle / "install.py"), *args],
                                 env={**os.environ, "DSH_HOME": str(self.home)},
-                                capture_output=True, text=True)
+                                capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0 if ok else 1, result.stderr)
 
     def test_lifecycle(self):

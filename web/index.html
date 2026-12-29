@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102d39">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="pstack 工程工作流。查看 60 个技能、22 套工作流与 2 个角色，在浏览器里填写任务并复制提示词。">
+  <title>pstack · 工程工作流</title>
+  <link rel="icon" href="data:,">
+  <style>@@STYLES@@</style>
+</head>
+<body>
+<svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="downloadIcon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9c0-3.5 6-3.5 6 0 0 2-3 2-3 4m0 3h.01"/></symbol>
+</svg>
+<header>
+  <div class="wrap top">
+    <div class="brand">@@LOGO@@<strong>pstack</strong><span data-en="Field guide">工程工作流</span></div>
+    <nav>
+      <button id="language" class="subtle" aria-label="English">EN</button>
+      <button id="guide" class="subtle" aria-controls="helpPanel"><svg class="icon" aria-hidden="true"><use xlink:href="#help"/></svg><span data-en="Guide">使用指南</span></button>
+      <button id="browse" class="mobile" aria-controls="library"><svg class="icon" aria-hidden="true"><use xlink:href="#menu"/></svg><span data-en="Browse">目录</span></button>
+    </nav>
+  </div>
+</header>
+<noscript>请启用 JavaScript 来检索技能并生成提示词。Enable JavaScript to browse the library.</noscript>
+<div class="veil" hidden></div>
+<div class="wrap layout">
+  <aside id="library" aria-labelledby="libraryTitle">
+    <div class="drawer-head mobile"><h2 id="libraryTitle" data-en="Library">全部目录</h2><button class="dismiss" aria-label="关闭"><svg class="icon" aria-hidden="true"><use xlink:href="#close"/></svg></button></div>
+    <div class="filters">
+      <label class="search"><svg class="icon" aria-hidden="true"><use xlink:href="#search"/></svg>
+        <input type="search" id="query" autocomplete="off" placeholder="搜索全部内容" aria-label="搜索全部内容">
+      </label>
+      <button id="favorites" aria-label="仅看收藏" aria-pressed="false"><svg class="icon" aria-hidden="true"><use xlink:href="#save"/></svg></button>
+    </div>
+    <div id="groups" class="groups">
+      <button data-group="playbooks"><span data-en="Flows">工作流</span> <small>22</small></button>
+      <button data-group="skills"><span data-en="Skills">技能</span> <small>60</small></button>
+      <button data-group="roles"><span data-en="Roles">角色</span> <small>2</small></button>
+    </div>
+    <p id="matches" role="status" hidden></p>
+    <div id="rows"></div>
+  </aside>
+  <main>
+    <article class="cover">
+      <div class="cover-info">
+        <p class="kicker" id="category"></p>
+        <h1 id="heading" tabindex="-1"></h1>
+        <p id="intro"></p>
+      </div>
+      <svg class="diagram" viewBox="0 0 242 192" fill="none" aria-hidden="true">
+        <defs>
+          <pattern id="grid" width="44" height="22" patternUnits="userSpaceOnUse">
+            <path d="m0 0 44 22M0 22 44 0" stroke="#97e4d0" opacity=".16" stroke-width=".75"/>
+          </pattern>
+        </defs>
+        <path fill="url(#grid)" d="M0 0h242v192H0z"/>
+        <g stroke="#83b2b6" stroke-dasharray="3 4">
+          <path d="M115 10v171M39 45v100m152-100v100M8 127l214-107M8 20l214 107"/>
+        </g>
+        <g stroke-linejoin="round" stroke-width="1.6">
+          <path d="m39 129 76-38 76 38v7l-76 38-76-38z" fill="#705936" stroke="#f3c876"/>
+          <path d="m39 129 76-38 76 38-76 38z" fill="#413f33" stroke="#f3c876"/>
+          <path d="m39 96 76-38 76 38v7l-76 38-76-38z" fill="#225460" stroke="#b8e3da"/>
+          <path d="m39 96 76-38 76 38-76 38z" fill="#163b47" stroke="#b8e3da"/>
+          <path d="m39 60 76-38 76 38v8l-76 38-76-38z" fill="#308778" stroke="#9cf1d3"/>
+          <path d="m39 60 76-38 76 38-76 38z" fill="#83dfc1" stroke="#adf9df"/>
+          <path d="m101 50-22 11 20 10m30-21 22 11-20 10m-10-28-13 34" stroke="#102d39" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+        <g fill="#f9cb75"><circle cx="39" cy="96" r="3"/><circle cx="191" cy="129" r="3"/></g>
+      </svg>
+      <button id="bookmark" aria-label="收藏" aria-pressed="false"><svg class="icon" aria-hidden="true"><use xlink:href="#save"/></svg></button>
+    </article>
+    <div class="mobile shortcuts" id="shortcuts"></div>
+    <section class="compose" aria-labelledby="taskLabel">
+      <div class="line">
+        <h2><label for="task" id="taskLabel" data-en="Your task">你的任务</label></h2>
+        <button class="plain" id="example" data-en="Use example">填入示例</button>
+      </div>
+      <textarea rows="4" id="task" spellcheck="false" autocomplete="off"></textarea>
+      <div class="options">
+        <div class="modes">
+          <button id="chat" aria-pressed="true" data-en="Any chat">通用对话</button>
+          <button id="installed" aria-pressed="false" data-en="With pstack">已装 pstack</button>
+        </div>
+        <label class="readonly"><input id="readonly" type="checkbox"><span data-en="Read only">只读模式</span></label>
+      </div>
+      <div class="preview">
+        <div class="line"><h2 data-en="Prompt preview">提示词预览</h2><span id="size"></span></div>
+        <textarea id="output" readonly rows="6" aria-label="提示词预览"></textarea>
+        <div class="actions">
+          <span class="hint" data-en="Paste into your AI assistant.">复制后，粘贴到你常用的 AI 助手。</span>
+          <a class="download" id="download" download aria-label="下载 TXT"><svg class="icon" aria-hidden="true"><use xlink:href="#downloadIcon"/></svg> TXT</a>
+          <button class="primary" id="copyBtn"><svg class="icon" aria-hidden="true"><use xlink:href="#copy"/></svg><span data-en="Copy prompt">复制提示词</span></button>
+        </div>
+      </div>
+      <details id="full">
+        <summary data-en="Full adapted instructions (English)">查看完整适配指令（英文）</summary>
+        <div class="full-bar"><label><input type="checkbox" id="attach"><span data-en="Include in prompt">附在提示词末尾</span></label></div>
+        <pre id="original"></pre>
+      </details>
+    </section>
+    <footer>
+      <span>pstack adapters · v@@VERSION@@</span>
+      <a href="https://github.com/FelixJiashengFu/pstack-adapters" target="_blank" rel="noopener">GitHub ↗</a>
+      <button class="plain" id="about" data-en="Install &amp; licenses">安装与授权</button>
+    </footer>
+  </main>
+</div>
+<section id="helpPanel" class="panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="drawer-head"><h2 id="helpTitle" data-en="Using pstack">使用指南</h2><button class="dismiss" aria-label="关闭"><svg class="icon" aria-hidden="true"><use xlink:href="#close"/></svg></button></div>
+  <div class="guide-body">
+    <h3 data-en="On a phone or tablet">手机和平板</h3>
+    <p data-en="Choose a workflow, skill or role. Enter a task and paste the prompt into your assistant. Any chat works without a plugin. With pstack asks your coding agent to load the installed skill.">选择工作流、技能或角色，填写任务，把提示词复制到常用的 AI 助手。「通用对话」无需插件。「已装 pstack」适合已安装技能的编程助手。</p>
+    <p data-en="Use a browser on MagicOS, HarmonyOS or HarmonyOS NEXT. If copying is blocked, long-press the preview to select the text. Download the standalone HTML for offline use in a browser that can open local pages.">荣耀 MagicOS、HarmonyOS 和 HarmonyOS NEXT 均使用浏览器入口。若浏览器限制复制，请长按预览框全选。支持打开本地网页的浏览器还可使用离线文件。</p>
+    <p data-en="This page builds text locally. It does not call a model, execute code or register a system assistant. Only saved item IDs and language are kept in browser storage.">网页只在本机生成文字，不调用模型、不执行代码，也不接管系统助手。仅收藏编号和语言偏好会写入浏览器存储。</p>
+    <a id="offline" href="https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v@@VERSION@@/pstack-browser-@@VERSION@@.html" data-en="Download offline HTML ↗">下载离线 HTML ↗</a>
+    <h3 data-en="Import as a single skill">导入为一个技能</h3>
+    <p data-en="If your assistant supports custom skill uploads, try this script-free ZIP. It combines the 84 bilingual briefs under one skill called pstack. For folder import, extract it and choose the pstack folder.">支持上传自定义技能的助手可以试用无脚本 ZIP。84 份中英文简版指令合为一个 pstack 技能。若平台要求文件夹，请解压后选择 pstack 目录。</p>
+    <a href="https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v@@VERSION@@/pstack-skill-@@VERSION@@.zip" data-en="Download single-skill ZIP ↗">下载单技能 ZIP ↗</a>
+    <h3 id="desktop" data-en="Install on your computer">电脑端安装</h3>
+    <label for="host" data-en="Choose a coding assistant">选择编程助手</label>
+    <select id="host"></select>
+    <p id="compat"></p>
+    <a id="package" href="#"></a>
+    <p id="installHint"></p>
+    <pre id="command"></pre>
+    <p><a href="https://github.com/FelixJiashengFu/pstack-adapters#readme" target="_blank" rel="noopener" data-en="Installation guide &amp; checksums ↗">安装说明与校验指南 ↗</a></p>
+    <h3 data-en="Source &amp; licenses">来源与授权</h3>
+    <p><a href="https://github.com/cursor/plugins/tree/21a2ea88a5d73022a8f8079f6a710399e343113b/pstack" target="_blank" rel="noopener">pstack · Lauren Tan (@poteto) ↗</a></p>
+    <details><summary>MIT · pstack / pstack adapters</summary><pre id="license"></pre></details>
+  </div>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="application/json" id="data">@@LIBRARY@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>
