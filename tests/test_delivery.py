@@ -42,6 +42,15 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(manifest["scope"], "./")
         self.assertTrue((site / manifest["icons"][0]["src"]).is_file())
 
+    def test_hosted_site_archive_is_exactly_the_deployed_directory(self):
+        with ZipFile(DIST / f"pstack-web-{VERSION}.zip") as z:
+            self.assertEqual(set(z.namelist()), {
+                ".nojekyll", "icon.svg", "index.html", "manifest.webmanifest", "sw.js",
+            })
+            for name in z.namelist():
+                self.assertEqual(z.read(name), (DIST / "web" / name).read_bytes())
+            self.assertEqual(z.read("index.html"), (DIST / f"pstack-browser-{VERSION}.html").read_bytes())
+
     def test_single_skill_archive(self):
         with ZipFile(DIST / f"pstack-skill-{VERSION}.zip") as z:
             paths = {"pstack/SKILL.md", "pstack/LICENSE.md",
@@ -61,7 +70,7 @@ class DeliveryTests(unittest.TestCase):
     def test_release_inventory(self):
         files = {p.name for p in DIST.iterdir() if p.suffix in (".html", ".zip")}
         self.assertEqual(files, {f"pstack-{target}-{VERSION}.zip"
-                                 for target in ("dsh", "antigravity", "universal", "skill")}
+                                 for target in ("dsh", "antigravity", "universal", "skill", "web")}
                          | {f"pstack-browser-{VERSION}.html"})
         hashes = (DIST / "SHA256SUMS").read_text().splitlines()
         self.assertEqual(len(hashes), len(files))

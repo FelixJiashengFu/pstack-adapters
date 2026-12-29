@@ -17,7 +17,7 @@ function plugin(id, config, pkg = id) {
   return { id, name: '@deepseek-ai/dsh-' + pkg, ...(config && { config }) }
 }
 
-export function buildDSH(root = here, version = '0.2.0') {
+export function buildDSH(root = here, version = '0.2.1') {
   const presets = roles.map((id, i) => {
     const prefix = read(join(root, 'agents', id + '.md')).trim()
     assert(prefix && !prefix.includes('{{'), 'Missing persona or unresolved DSH template in ' + id)

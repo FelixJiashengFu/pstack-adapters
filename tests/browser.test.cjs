@@ -172,6 +172,10 @@ test('cached page reopens offline and copy gets exactly the preview', async t =>
   await page.tap('[data-group=roles]')
   await page.tap('[data-slug=poteto-agent]')
   assert.equal(await page.textContent('#heading'), '工程执行者')
+  await page.reload()
+  assert.equal(await page.textContent('#heading'), '工程执行者')
+  await page.goto(base + 'index.html?from=shortcut#feature')
+  assert.equal(await page.textContent('#heading'), '开发新功能')
 })
 
 test('copy in a clean CI browser with the platform clipboard', {

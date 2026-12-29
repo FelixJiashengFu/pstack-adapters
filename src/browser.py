@@ -70,7 +70,7 @@ def build_browser(stage, version):
     shutil.copyfile(WEB.parent / "src/icon.svg", out / "icon.svg")
     shutil.copyfile(WEB / "manifest.webmanifest", out / "manifest.webmanifest")
     worker = (WEB / "sw.js").read_text()
-    digest = hashlib.sha256()
+    digest = hashlib.sha256(worker.encode("utf-8"))
     for name in ("index.html", "icon.svg", "manifest.webmanifest"):
         digest.update((out / name).read_bytes())
     (out / "sw.js").write_text(worker.replace("@@HASH@@", digest.hexdigest()[:16]))
