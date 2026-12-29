@@ -31,18 +31,19 @@
 </tr>
 </table>
 
-浏览器允许缓存时，首次加载完成后可离线重开。也可以保存[单文件 HTML](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-browser-0.2.0.html)，用允许本地网页运行脚本的浏览器打开。移动端通过浏览器适配，尚未在荣耀或鸿蒙真机逐一验收。未发布 APK、HAP 或系统助手原生插件。
+浏览器允许缓存时，首次加载完成后可离线重开。也可以保存[单文件 HTML](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.1/pstack-browser-0.2.1.html)，用允许本地网页运行脚本的浏览器打开。移动端通过浏览器适配，尚未在荣耀或鸿蒙真机逐一验收。未发布 APK、HAP 或系统助手原生插件。
 
 ## 选哪个包
 
 | 你想做什么 | 下载 | 包含内容 |
 | --- | --- | --- |
-| 在电脑上安装一个或多个编程助手 | [通用安装包](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-universal-0.2.0.zip) | 44 个安装选项，含通用目录。21 项生成原生角色文件，其他选项使用技能里的角色说明。 |
-| 在支持上传技能的界面中导入 | [单技能 ZIP](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-skill-0.2.0.zip) | 一个 `pstack` 技能，附 84 份双语简版指令。纯 Markdown，无脚本。 |
-| 使用 DeepSeek Harness | [DSH 插件](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-dsh-0.2.0.zip) | 两个 Agent Preset 和独立的 `pstack_delegate`。[操作指南](docs/dsh.md) |
-| 使用 Google Antigravity | [Antigravity 插件](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/pstack-antigravity-0.2.0.zip) | 两个可选择或由 `invoke_subagent` 调用的角色。[操作指南](docs/antigravity.md) |
+| 在自己的 HTTPS 站点部署网页版 | [静态站点包](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.1/pstack-web-0.2.1.zip) | 解压后将所有文件放在同一目录。含离线缓存脚本，可从收藏的工作流链接断网重开。 |
+| 在电脑上安装一个或多个编程助手 | [通用安装包](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.1/pstack-universal-0.2.1.zip) | 44 个安装选项，含通用目录。21 项生成原生角色文件，其他选项使用技能里的角色说明。 |
+| 在支持上传技能的界面中导入 | [单技能 ZIP](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.1/pstack-skill-0.2.1.zip) | 一个 `pstack` 技能，附 84 份双语简版指令。纯 Markdown，无脚本。 |
+| 使用 DeepSeek Harness | [DSH 插件](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.1/pstack-dsh-0.2.1.zip) | 两个 Agent Preset 和独立的 `pstack_delegate`。[操作指南](docs/dsh.md) |
+| 使用 Google Antigravity | [Antigravity 插件](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.1/pstack-antigravity-0.2.1.zip) | 两个可选择或由 `invoke_subagent` 调用的角色。[操作指南](docs/antigravity.md) |
 
-下载后对照 [SHA256SUMS](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.0/SHA256SUMS)。在 macOS 用 `shasum -a 256 文件名`，Linux 用 `sha256sum 文件名`，Windows 用 `Get-FileHash 文件名`。
+下载后对照 [SHA256SUMS](https://github.com/FelixJiashengFu/pstack-adapters/releases/download/v0.2.1/SHA256SUMS)。在 macOS 用 `shasum -a 256 文件名`，Linux 用 `sha256sum 文件名`，Windows 用 `Get-FileHash 文件名`。
 
 **带上传入口的助手**可以按 [Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude)、[ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)、[腾讯 WorkBuddy](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market) 或 [QoderWork](https://help.aliyun.com/zh/lingma/qoderwork-skills) 的当前规则导入单技能包。若界面要求文件夹，选择解压后的 `pstack/`。导入选项取决于版本、账号和管理员策略。未逐一验证这些云端账户。
 

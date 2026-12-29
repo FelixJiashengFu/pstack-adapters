@@ -19,6 +19,7 @@ The page builds prompts locally without a model or API key. It saves only the la
 | `pstack-universal-*.zip` | Offline Python installer with 44 selectable targets, including a generic Agent Skills layout. 21 targets have agent files. The rest include inline briefs. |
 | `pstack-skill-*.zip` | One script-free skill with concise bilingual references for all 84 entries. For graphical skill importers, upload the ZIP or select the extracted `pstack/` folder as supported. |
 | `pstack-browser-*.html` | Single offline web page. No Python installation. |
+| `pstack-web-*.zip` | The complete hosted site with a service worker. Extract together under a single directory on an HTTPS static host. |
 | `pstack-dsh-*.zip` | DeepSeek Harness presets and `pstack_delegate`. |
 | `pstack-antigravity-*.zip` | Google Antigravity plugin with two agents. |
 

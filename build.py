@@ -16,7 +16,7 @@ from src.render import render
 from src.skill_bundle import build_skill_bundle
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 UPSTREAM = "https://github.com/cursor/plugins.git"
 COMMIT = "21a2ea88a5d73022a8f8079f6a710399e343113b"
 TREE = "defc4895e1ba72b7192d051a9560ee9d0c6ad363"
@@ -86,6 +86,7 @@ def build(stage, source):
         checksums.append(make_zip(out))
     checksums.append(make_zip(build_skill_bundle(stage)))
     html = build_browser(stage, VERSION)
+    checksums.append(make_zip(stage / "web"))
     checksums.append(hashlib.sha256(html.read_bytes()).hexdigest() + "  " + html.name)
     (stage / "SHA256SUMS").write_text("\n".join(checksums) + "\n")
 
