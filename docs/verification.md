@@ -1,10 +1,18 @@
 # 验证记录 · Verification
 
-本记录覆盖 0.2.0 和 0.2.1，源码基线为 [pstack 0.15.51](https://github.com/cursor/plugins/tree/21a2ea88a5d73022a8f8079f6a710399e343113b/pstack)。0.2.1 更新了离线导航并加入可直接部署的网页 ZIP。客户端发现记录来自 0.2.0 测试，两个版本的技能与角色内容相同。以下区分文件安装、客户端发现、实际加载和模型执行。
+本记录覆盖 0.2.x，源码基线为 [pstack 0.15.51](https://github.com/cursor/plugins/tree/21a2ea88a5d73022a8f8079f6a710399e343113b/pstack)。以下区分文件安装、客户端发现、实际加载和模型执行。
+
+## 0.2.2 回归检查
+
+- 从 0.2.1 正式 ZIP 升级到新版，再回退、重装、卸载。分别检查 12 个客户端组合的项目级和个人级路径，保留已有代理和 `AGENTS.md`。DSH 另测安装、升级和回退。
+- DSH 分别在 Web 和 Headless 中移除测试链接后重新安装，验证配置和绑定。新旧安装器均用隔离的临时目录。
+- 精简三个工程包，保留全部技能、工作流、角色和运行文件。状态图工具使用固定上游的 33 个 TLA+ 和 10 个 Lean 样本回放。对比退出码、报告、图表与记录数据，未重新运行外部证明器。
+- PR 查看工具在无 Bun 的环境中验证命令帮助、拒绝无效参数、队列状态和真实 GitHub 只读查询。
+- 移动页面复测目录及指南返回键、全角搜索、命令名搜索、示例切换、输入保护和离线准备状态。升级缓存后仍可断网打开带工作流编号的链接。
 
 ## 客户端实测
 
-测试环境为 macOS Apple Silicon，安装操作使用临时目录。没有为测试发送用户项目内容到模型。
+下表汇总 0.2.x 系列实测结果，并非每个客户端都在每个小版本重跑。测试环境为 macOS Apple Silicon，安装操作使用临时目录。没有为测试发送用户项目内容到模型。
 
 | 客户端 | 验证方式 | 观察结果 |
 | --- | --- | --- |
@@ -38,9 +46,11 @@ Kiro CLI 3.14.0 在未登录环境中拒绝 `agent validate`。仅验证 JSON �
 ```sh
 python3 -B build.py
 python3 -B -m unittest discover -s tests -v
-node --test tests/dsh.test.mjs
+node --test tests/dsh.test.mjs tests/watcher.test.mjs
 (cd dist && shasum -a 256 -c SHA256SUMS)
 ```
+
+构建时可加 `--replay-statechart`，在替换已有产物前回放全部上游样本。若已检出上方固定的上游提交，也可运行 `python3 -B tests/replay_statechart.py /path/to/cursor-plugins/pstack` 单独复核。样本只从上游源码读取，不随安装包分发。
 
 Linux 下用 `sha256sum -c SHA256SUMS`。要验证构建可重复性，请在同一工具链下重复构建，对比两次的校验清单。平台表可用 `python3 -B -m src.platforms > docs/platforms.md` 重新生成。
 

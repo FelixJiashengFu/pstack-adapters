@@ -1,0 +1,84 @@
+bug-fix|输入 0°C 时，页面显示 0°F，预期是 32°F。请复现并修复，补上回归测试。|Entering 0°C displays 0°F instead of 32°F. Reproduce the failure, fix it and add a regression test.
+feature|给温度换算器增加摄氏度和华氏度互换按钮，保留输入精度。|Add a button to swap Celsius and Fahrenheit without losing input precision.
+investigation|只读追踪一次 CSV 导入，找出空单元格在哪一步变成了数字 0。|Trace one CSV import read-only. Find where an empty cell first becomes zero.
+refactoring|把两个页面中重复的日期解析逻辑合并，保留原有时区和错误提示。|Unify date parsing in two views while preserving time zones and error messages.
+perf-issue|打开一万行数据表要等五秒。请分开测量读取、排序和渲染的耗时。|Opening 10,000 rows takes five seconds. Measure loading, sorting and rendering separately.
+prototype|为实验记录做两个小原型，比较时间轴和表格哪种更容易找回一条旧记录。|Prototype a timeline and a table. Compare how quickly users can find an old lab entry.
+visual-parity|按参考截图检查 390 像素宽的登录页，重点对齐字体、行距和键盘弹出后的按钮位置。|Compare the sign-in screen at 390 px with the reference, including button placement when the keyboard opens.
+runtime-forensics|连续打开和关闭预览三十次后内存没有下降。定位未释放的对象和事件监听器。|After 30 preview cycles memory stays high. Trace retained objects and event listeners.
+trace-forensics|根据这份性能记录解释拖动图表时的长帧，标明关键调用栈和耗时区间。|Explain long frames while dragging the chart. Cite time windows and call stacks in this trace.
+hillclimb|把搜索结果的首屏延迟降到 200 毫秒以内，保持结果排序一致，最多做五轮实验。|Bring search latency below 200 ms without changing result order. Limit the work to five trials.
+eval|比较两版摘要提示词。用同一批 20 篇材料盲评事实准确性及遗漏率。|Blindly compare two summary prompts on the same 20 documents for factual errors and omissions.
+authoring-a-skill|把项目的发布前检查整理成一个技能，给出应该触发和不应触发的例子。|Turn our pre-release checks into a skill with positive and negative trigger examples.
+multi-phase-plan|把本地实验记录迁移到新的数据格式。拆分备份、转换、校验和回退阶段。|Plan a lab record migration in stages covering backup, conversion, validation and rollback.
+autonomous-run|用两小时以内的预算修复文档断链，每完成一批记录结果。不要推送或发布。|Fix broken documentation links within two hours. Checkpoint each batch. Do not push or publish.
+session-pickup|根据交接记录和当前分支，找出上次导入器改造停在哪里，继续未验证的部分。|Use the handoff and current branch to resume the importer changes at the last unverified step.
+pause-safely|先暂停这次迁移，列出正在运行的进程、已写入的文件和恢复时需要的命令。|Pause this migration. List running processes, files already written and commands needed to resume.
+opening-a-pr|根据当前差异起草 PR，写明兼容性、测试和回退方式，先不要提交到远端。|Draft a PR from this diff with compatibility notes, tests and rollback. Keep it local.
+babysit|跟进指定 PR 的 CI 和审查线程，区分真正的回归与偶发失败，暂不合并。|Follow CI and review threads on the selected PR. Separate regressions from flakes and leave it unmerged.
+shipping|核对这个版本的提交、标签和下载包，给出发布前仍需解决的问题。|Check the commit, tag and downloadable files for this release. Report outstanding blockers.
+autopilot-full|分别核对三个独立 PR 的改动范围和验证结果，列出各自的合并条件。|Check three independent PRs and list the scope, verification results and merge conditions for each.
+autopilot-stack|把数据模型、导入器和界面拆成三个有依赖的 PR，说明每一步如何单独验证。|Split the data model, importer and UI into three dependent PRs. Show how to verify each.
+worktree-cleanup|只读列出已合并的工作树，标出有未跟踪文件或活跃进程的目录。|List merged worktrees read-only. Flag untracked files and signs of active use.
+poteto-mode|导出大表格时偶尔会丢最后一行。请从复现开始，选择合适的流程处理。|Large spreadsheet exports sometimes lose the last row. Start with a reproduction and choose a workflow.
+poteto-help|我想比较两种缓存方案再决定是否重写。应该先用哪个技能？|I want to compare two caching strategies before a rewrite. Which skill should I start with?
+setup|本次只审查，不改代码。先检查能否独立委派，最多安排两名审查者。|Review only. Check whether delegation is available and limit the work to two reviewers.
+architect|设计一个同时读取 CSV 和 JSON 的导入接口，保留错误行号和原始单位。|Design one CSV and JSON import interface that preserves units and error locations.
+tdd|先写一个能暴露闰年日期错误的测试，再修复 2 月 29 日的解析。|Write a failing leap-year test before fixing February 29 parsing.
+interrogate|只读审查这次温度换算改动，重点检查负数、空输入和四舍五入。|Review the converter changes read-only for negative numbers, empty inputs and rounding.
+no-comments|审查这段光谱处理代码的注释，区分重复描述和必须保留的校准假设。|Review these spectrum-processing comments. Separate redundant narration from calibration assumptions.
+swarm|将导入、搜索和导出三个模块的回归检查分开，合并为一份带证据的报告。|Split regression checks across import, search and export, then combine the evidence.
+arena|用同一组查询比较前缀索引与全文索引的延迟、内存和匹配效果。|Compare prefix and full-text indexing for latency, memory and match quality on the same queries.
+blast-radius|如果把时间戳从秒改成毫秒，哪些存储格式、调用方和报表会受到影响？|Which callers, formats and reports depend on timestamps being in seconds rather than milliseconds?
+benchmark-checklist|两次基准测试相差 30%。请核对预热、样本量和缓存条件是否一致。|Two benchmarks differ by 30%. Check warmup, sample size and cache conditions.
+how|从点击导出开始，沿调用链解释数据怎样变成下载文件。|Trace the export button from the first click to the downloaded file.
+why|为什么这个模块保留两套日期格式？根据提交历史和测试解释原因。|Use the commit history and tests to explain why the module supports two date formats.
+teach|用一个带缺失值的小表格教我理解分组聚合，再给一道练习。|Teach grouped aggregation with a small table containing missing values. Include an exercise.
+bro|把这段关于事件循环的解释讲给第一次学编程的人听。|Explain this passage about the event loop to a first-time programmer.
+in-your-own-words|先复述我对离线导出和隐私的要求，列出你认为还没有确定的部分。|Restate my offline export and privacy requirements. Identify unresolved assumptions.
+sharpen|把“让这个搜索更快”改写成一条包含测量方法和验收条件的请求。|Rewrite “make search faster” as a request with measurements and acceptance criteria.
+reframe|用户说图表卡顿。请区分数据加载慢、交互延迟和掉帧这三种可能。|Users say the chart feels slow. Distinguish loading time, input lag and dropped frames.
+figure-it-out|旧项目缺少文档和测试，先设计一套小实验确认最重要的用户路径。|Design small experiments to identify the core user journeys in an undocumented legacy project.
+correct|同一类单位换算错误出现了三次。设计能在提交前拦住它的检查。|The same conversion error occurred three times. Design a check that catches it before commit.
+create-verification-skill|把“导入样本、绘图、导出结果”整理成可重复运行的验收技能。|Create a repeatable verification skill for sample import, plotting and export.
+maintain-verification-skill|搜索新增了按日期筛选。更新现有验收技能，补上空结果和清除筛选。|Update the verification skill for date filters, empty results and clearing a filter.
+create-formal-verification-skill|为任务队列设计验证方案，确保已取消的任务不会再次进入运行状态。|Design a verification skill for a queue where canceled jobs must never run again.
+maintain-formal-verification-skill|队列增加了暂停和恢复状态。检查原有模型遗漏了哪些转换。|Check which transitions the existing queue model missed after pause and resume were added.
+statechart|把文件上传的等待、传输、取消、失败和重试画成状态图，列出不可达状态。|Diagram upload, cancellation, failure and retry transitions. Identify unreachable states.
+typescript-best-practices|检查这段 TypeScript 的可空字段和类型断言，给出更容易维护的写法。|Review nullable fields and type assertions in this TypeScript sample. Suggest a simpler design.
+technical-writing|为第一次使用命令行的同学写一份安装指南，包含自检和卸载方法。|Write an installation guide for a first-time CLI user with checks and removal steps.
+unslop|精简这段版本说明，保留数据、限制条件和对用户的影响。|Edit these release notes for clarity while keeping the numbers, limitations and impact.
+no-prose|检查项目代理说明里反复出现的格式规则，找出可由格式化器执行的部分。|Which recurring formatting instructions in this agent guide can a formatter enforce?
+make-bot-ui|用本地模拟数据做一个任务面板，显示排队、运行、失败和重试状态。|Build a local mock task panel with queued, running, failed and retry states.
+automate-me|根据我提供的五次审查记录，归纳长期偏好，先给一份技能草稿。|Extract durable preferences from these five reviews and draft a reusable skill.
+show-me-your-work|为这次性能优化保留一份简短记录，列出每次实验的输入、结果和取舍。|Keep a concise log of inputs, outcomes and tradeoffs for each performance experiment.
+ketchup|汇总我上次查看之后的变化，先说还有哪些问题会影响今天发布。|Summarize changes since my last check, starting with anything blocking today's release.
+ketchup-video|根据这周已完成的三项改动，写一份 30 秒进展短片分镜和字幕。|Draft a 30-second progress storyboard and captions for the three shipped changes.
+recall|只看当前项目，找回上次讨论离线同步时已做的决定和未完成项。|Recover decisions and open items about offline sync using only the current project.
+reflect|复盘这次排障，哪些检查应该提前，哪些步骤没有带来新证据？|Review this debugging session. Which checks should come earlier and which yielded no new evidence?
+attack-the-premise|两次增加超时时间都没解决导入失败。先验证它是否真的与网络有关。|Increasing the timeout twice did not fix imports. Test whether the network is actually the cause.
+boundary-discipline|检查 CSV 导入器在哪里验证单位和日期，减少后续模块的重复校验。|Locate unit and date validation in the CSV importer and reduce duplicate checks downstream.
+build-the-lever|每次发布都要手工核对六个文件。设计一个可以重复运行的核对工具。|We check six files by hand on every release. Build a repeatable verification tool.
+encode-lessons-in-structure|团队经常漏写单位。把这条规则变成表格导入时自动执行的约束。|The team often omits units. Encode the rule as an automatic import constraint.
+exhaust-the-design-space|比较三种手机端长列表筛选方式，用相同查询测试完成步骤数。|Compare three mobile list filters and count the steps for the same queries.
+experience-first|第一次使用的同学找不到下载入口。走一遍实际路径再提出改进。|New users cannot find the download. Walk through their journey and suggest improvements.
+explain-the-number|报表写着速度提升两倍。核对基线、计时范围和样本差异。|The report claims a twofold speedup. Check the baseline, timing window and sample differences.
+fix-root-causes|导入时偶尔出现重复记录，追踪数据首次重复的位置并设计复现。|Trace the first duplicate during import and build a reproducible case.
+foundational-thinking|设计实验数据结构前，先列出样本、测量和单位之间不可违反的关系。|Identify essential relationships among samples, measurements and units before designing the data model.
+guard-the-context-window|把这份长日志压缩成可交接的索引，只保留关键错误和定位信息。|Turn this long log into a handoff index with the key errors and source locations.
+laziness-protocol|修复空值只需要一处改动吗？检查当前补丁中哪些新分支没有实际必要。|Can one change fix the null case? Identify unnecessary branches in this patch.
+make-operations-idempotent|同一批样本被重复导入时，如何保证结果不重复并支持中断恢复？|Design a resumable import that avoids duplicate records when the same batch is submitted twice.
+migrate-callers-then-delete-legacy-apis|列出旧导出接口的所有调用方，安排迁移顺序和删除前的验证。|Inventory callers of the old export API and plan migration checks before removing it.
+minimize-reader-load|一个错误提示要跨五个文件才能找到来源。简化这条阅读路径。|Tracing one error message takes five files. Simplify the reading path.
+model-the-domain|把订单的多个布尔开关整理成明确的状态，列出不允许出现的组合。|Replace multiple order flags with explicit states and identify invalid combinations.
+never-block-on-the-human|给这份数据整理计划标注哪些步骤可先验证，哪些必须由我决定。|Separate reversible checks from decisions that need my input in this data cleanup plan.
+outcome-oriented-execution|检查迁移清单里的每一步是否都能推进用户成功导出旧记录。|Check each migration step against the goal of exporting legacy records successfully.
+prove-it-works|从正式发布页下载文件，验证新用户能否解压并完成一次示例操作。|Verify the published download by extracting it and completing a first-use example.
+redesign-from-first-principles|若从今天的多平台需求出发，安装器最简单的目录模型应该是什么？|Given today's cross-platform requirements, what is the simplest directory model for this installer?
+separate-before-serializing-shared-state|两名执行者会写同一份结果文件。设计各自输出和最后汇总的流程。|Two workers write the same result file. Design isolated output and a final aggregation step.
+sequence-verifiable-units|将跨三个模块的重构拆成小步骤，每一步都能运行现有测试。|Split a three-module refactor into changes that can each pass the existing tests.
+subtract-before-you-add|新增导出格式前，先找出旧格式之间重复的步骤和无人使用的配置。|Before adding another export format, identify duplicate steps and unused configuration.
+test-behavior-not-implementation|把依赖私有函数调用次数的测试改成检查最终导出结果。|Replace assertions on private call counts with checks on the exported result.
+type-system-discipline|用 TypeScript 表达加载中、成功和失败，避免同时出现结果和错误。|Model loading, success and failure in TypeScript so a result cannot coexist with an error.
+poteto-agent|只处理导出文件丢失表头的问题，修改范围限于导出模块和对应测试。|Fix the missing export header. Limit changes to the exporter and its tests.
+comment-sicko|只读审查本次差异里的注释，特别注意保留数据来源、公式和单位。|Review comments in this diff read-only, preserving data sources, formulas and units.

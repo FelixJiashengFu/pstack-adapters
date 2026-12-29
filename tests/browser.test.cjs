@@ -11,6 +11,7 @@ const root = resolve(__dirname, '../dist')
 const version = JSON.parse(readFileSync(join(root, 'universal/upstream.json'))).version
 const standalone = pathToFileURL(join(root, 'pstack-browser-' + version + '.html')).href
 const types = { 'index.html': 'text/html; charset=utf-8', 'icon.svg': 'image/svg+xml',
+  'icon-192.png':'image/png', 'icon-512.png':'image/png',
   'sw.js': 'text/javascript', 'manifest.webmanifest': 'application/manifest+json' }
 const server = createServer((req, res) => {
   const name = req.url.replace(/^\/pstack-adapters\//, '') || 'index.html'
@@ -142,6 +143,20 @@ test('phone search, selection, bookmarks, privacy, mode changes, TXT, deep links
   assert.ok(await page.locator('#helpPanel').isHidden())
 })
 
+test('examples follow language and selection until the user edits them', async t => {
+  const page = await open(t, 390, 844)
+  await page.tap('#example')
+  assert.match(await page.inputValue('#task'), /32°F/)
+  await page.tap('#shortcuts button:nth-child(2)')
+  assert.match(await page.inputValue('#task'), /互换/)
+  await page.tap('#language')
+  assert.match(await page.inputValue('#task'), /swap Celsius/)
+  await page.fill('#task', '我的任务')
+  await page.tap('#language')
+  await page.tap('#shortcuts button:nth-child(1)')
+  assert.equal(await page.inputValue('#task'), '我的任务')
+})
+
 test('offline HTML still works without storage, clipboard or internet', async t => {
   const page = await open(t, 360, 800, standalone + '#feature', () => {
     Object.defineProperty(window, 'localStorage', {get() { throw new Error('disabled') }})
@@ -201,4 +216,75 @@ test('responsive layouts and keyboard browsing', async t => {
     assert.equal(await page.locator('#library').isVisible(), width > 900)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
+})
+
+test('phone back dismisses layers before changing the current item', async t => {
+  const page = await open(t, 390, 844)
+  await page.fill('#task', '保留输入和选项')
+  await page.check('#readonly')
+  await page.tap('#shortcuts button:nth-child(2)')
+  await page.tap('#browse')
+  await page.fill('#query', '代码')
+  await page.goBack()
+  await page.waitForSelector('#library', {state:'hidden'})
+  assert.equal(await page.textContent('#heading'), '开发新功能')
+  await page.tap('#guide')
+  await page.goBack()
+  await page.waitForSelector('#helpPanel', {state:'hidden'})
+  assert.equal(await page.textContent('#heading'), '开发新功能')
+  await page.tap('#browse')
+  await page.fill('#query', '注释')
+  await page.tap('[data-slug=pstack-no-comments]')
+  await page.goBack()
+  assert.equal(await page.textContent('#heading'), '开发新功能')
+  assert.ok(await page.isChecked('#readonly'))
+  assert.equal(await page.inputValue('#task'), '保留输入和选项')
+  await page.goBack()
+  assert.equal(await page.textContent('#heading'), '修复 Bug')
+})
+
+test('search tolerates copied commands and mixed-width text', async t => {
+  const page = await open(t, 1440, 920)
+  for (const [search, slug] of [['修复ＢＵＧ','bug-fix'],['/pstack-no-comments','pstack-no-comments'],
+    ['$pstack_poteto_mode','pstack-poteto-mode'],['/skill:pstack-architect','pstack-architect'],
+    ['注释 只读','pstack-no-comments']]) {
+    await page.fill('#query', search)
+    const matches = await page.locator('[data-slug]').evaluateAll(rows => rows.map(row => row.dataset.slug))
+    assert.ok(matches.includes(slug), search)
+  }
+})
+
+test('typing does not allocate download URLs or store text', async t => {
+  const page = await open(t, 390, 844, base, () => {
+    const create = URL.createObjectURL.bind(URL)
+    window.createdFiles = 0
+    URL.createObjectURL = blob => { window.createdFiles++; return create(blob) }
+  })
+  await page.focus('#task')
+  await page.keyboard.type('check input')
+  await page.fill('#task', '长任务 🌲\n'.repeat(300))
+  const text = await page.inputValue('#output')
+  assert.equal(await page.evaluate(() => window.createdFiles), 0)
+  assert.equal(await page.textContent('#size'), Array.from(text).length + ' 字符')
+  const pending = page.waitForEvent('download')
+  await page.tap('#download')
+  assert.equal(readFileSync(await (await pending).path(), 'utf8'), text)
+  assert.equal(await page.evaluate(() => window.createdFiles), 1)
+})
+
+test('hosted guide caches one document and reports offline readiness', async t => {
+  const page = await open(t, 390, 844, base + '#investigation')
+  await page.waitForFunction(() => navigator.serviceWorker.controller)
+  const urls = await page.evaluate(async () => {
+    const cache = await caches.open((await caches.keys())[0])
+    return (await cache.keys()).map(req => req.url)
+  })
+  assert.equal(urls.filter(url => url.endsWith('/') || url.endsWith('index.html')).length, 1)
+  await page.waitForSelector('[data-offline="ready"]', {state:'attached'})
+  await page.context().setOffline(true)
+  await page.reload()
+  assert.equal(await page.textContent('#heading'), '只读调查')
+  await page.tap('#guide')
+  assert.ok(await page.locator('#offlineState').isVisible())
+  assert.match(await page.textContent('#offlineState'), /可离线/)
 })

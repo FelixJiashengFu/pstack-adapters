@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 import shutil
 import sys
@@ -10,19 +11,28 @@ from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+if __package__:
+    from .pack_files import download_metadata, missing_permissions
+else:
+    from runpy import run_path
+
+    helpers = run_path(str(Path(__file__).resolve().with_name("pack_files.py")))
+    download_metadata = helpers["download_metadata"]
+    missing_permissions = helpers["missing_permissions"]
+
 RECEIPT = ".pstack-adapters.sha256"
 REQUIRED = ("install.py", "dsh.mjs", "cordis.patch.yml",
             "agents/poteto-agent.md", "agents/comment-sicko.md")
 
 
-def inspect_bundle(root):
+def inspect_bundle(root, *, download=False):
     if root.is_symlink() or not root.is_dir():
         raise ValueError(f"Expected a plain package directory at {root}")
     digest = hashlib.sha256()
     for path in sorted(root.rglob("*")):
         if path.is_symlink() or not (path.is_dir() or path.is_file()):
             raise ValueError(f"Unsupported package entry: {path}")
-        if path == root / RECEIPT:
+        if path == root / RECEIPT or (download and download_metadata(path)):
             continue
         digest.update(path.relative_to(root).as_posix().encode() + b"\0")
         if path.is_file():
@@ -36,6 +46,31 @@ def inspect_bundle(root):
     if not names or any(not (root / "skills" / n / "SKILL.md").is_file() for n in names):
         raise ValueError("Expected skills/pstack-*/SKILL.md")
     return digest.hexdigest(), names
+
+
+def check_detached(home, target):
+    for profile in (home / "profiles").glob("*"):
+        plugin = profile / "node_modules/dsh-pstack-adapters"
+        attached = plugin.is_symlink() and plugin.resolve() == target
+        manifest = profile / "package.json"
+        if not attached and manifest.is_file():
+            raw = manifest.read_text(encoding="utf-8")
+            try:
+                package = json.loads(raw)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"Cannot verify the DSH profile at {manifest}") from error
+            dependencies = package.get("dependencies", {}) if isinstance(package, dict) else None
+            if not isinstance(dependencies, dict):
+                raise ValueError(f"Invalid DSH profile at {manifest}")
+            source = dependencies.get("dsh-pstack-adapters")
+            if isinstance(source, str) and source.startswith(("link:", "file:")):
+                attached = (profile / source.split(":", 1)[1]).resolve() == target
+        if attached:
+            raise ValueError(f"Detach dsh-pstack-adapters from profile {profile.name} first")
+
+
+def skip_metadata(folder, names):
+    return {name for name in names if download_metadata(Path(folder) / name)}
 
 
 def manage(action, home, source, dry_run=False):
@@ -60,21 +95,21 @@ def manage(action, home, source, dry_run=False):
                 "(including Finder metadata and node_modules) to a safe location before retrying."
             )
 
+    repair = bool(old and missing_permissions(target / "skills"))
     if action == "install":
         source = source.resolve()
         if source in home.parents or source == home or target in source.parents:
             raise ValueError("Package and installation paths overlap")
-        new_hash, new = inspect_bundle(source)
+        new_hash, new = inspect_bundle(source, download=True)
     elif action == "check":
         if not old:
             raise ValueError(f"Not installed in {home}")
+        if repair:
+            raise ValueError("Missing script execute permission. Run install again to repair it.")
         new_hash, new = old_hash, old
     elif action == "uninstall":
         if old:
-            for plugin in (home / "profiles").glob("*/node_modules/dsh-pstack-adapters"):
-                if plugin.is_symlink() and plugin.resolve() == target:
-                    profile = plugin.parent.parent.name
-                    raise ValueError(f"Detach dsh-pstack-adapters from profile {profile} first")
+            check_detached(home, target)
         new_hash, new = None, set()
     else:
         raise ValueError(f"Unknown action: {action}")
@@ -94,16 +129,19 @@ def manage(action, home, source, dry_run=False):
     print(f"{'Dry run: ' if dry_run else ''}{action} {target} ({count} skills)")
     if new:
         print(f'Optional DSH overlay: --patch "{target / "cordis.patch.yml"}"')
-    if dry_run or (old_hash == new_hash and new == present):
+    replace = old_hash != new_hash or repair
+    if dry_run or (not replace and new == present):
         return
 
     home.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=home, prefix=".pstack-stage-") as tmp, ExitStack() as undo:
         staged = Path(tmp) / "bundle"
-        if new and old_hash != new_hash:
-            shutil.copytree(source, staged, symlinks=True)
+        if new and replace:
+            shutil.copytree(source, staged, symlinks=True, ignore=skip_metadata)
             if inspect_bundle(staged) != (new_hash, new):
                 raise ValueError("The package changed while being copied")
+            for script in missing_permissions(staged / "skills"):
+                script.chmod(script.stat().st_mode | 0o100)
             (staged / RECEIPT).write_text(new_hash + "\n")
 
         if new and not skills.exists():
@@ -117,7 +155,7 @@ def manage(action, home, source, dry_run=False):
             link = skills / name
             link.unlink()
             undo.callback(link.symlink_to, target / "skills" / name, target_is_directory=True)
-        if old_hash != new_hash:
+        if replace:
             if old:
                 target.rename(backup)
                 undo.callback(backup.rename, target)
@@ -126,7 +164,7 @@ def manage(action, home, source, dry_run=False):
             if new:
                 staged.rename(target)
         undo.pop_all()
-    if old and old_hash != new_hash:
+    if old and replace:
         shutil.rmtree(backup)
 
 

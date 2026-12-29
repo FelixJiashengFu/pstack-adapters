@@ -14,11 +14,11 @@ jobs:
         with:
           node-version: '24'
       - name: Build from the pinned upstream tree
-        run: python3 -B build.py
+        run: python3 -B build.py --replay-statechart
       - name: Check release artifacts, every target and rollback
         run: |
           python3 -B -m unittest discover -s tests -v
-          node --test tests/dsh.test.mjs
+          node --test tests/dsh.test.mjs tests/watcher.test.mjs
           (cd dist && sha256sum -c SHA256SUMS)
       - name: Check the mobile and offline editions in Chromium and WebKit
         run: |

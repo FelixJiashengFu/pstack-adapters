@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -17,7 +17,7 @@ function plugin(id, config, pkg = id) {
   return { id, name: '@deepseek-ai/dsh-' + pkg, ...(config && { config }) }
 }
 
-export function buildDSH(root = here, version = '0.2.1') {
+export function buildDSH(root = here, version = '0.2.2') {
   const presets = roles.map((id, i) => {
     const prefix = read(join(root, 'agents', id + '.md')).trim()
     assert(prefix && !prefix.includes('{{'), 'Missing persona or unresolved DSH template in ' + id)
@@ -120,6 +120,12 @@ export function manageDSH(action, profile, root = here) {
   } else cli = dshPath()
   const profileRoot = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'profiles', profile)
   const manifest = join(profileRoot, 'package.json')
+  const binding = join(profileRoot, 'node_modules', bundleName)
+  const linked = lstatSync(binding, {throwIfNoEntry:false})
+  if (linked) {
+    assert(linked.isSymbolicLink() && realpathSync(binding) === realpathSync(root),
+      'A different bundle occupies this profile. Manage it through DSH instead.')
+  }
   const pkg = existsSync(manifest) ? JSON.parse(read(manifest)) : {}
   const source = pkg.dependencies?.[bundleName]
   if (source !== undefined) {
@@ -127,13 +133,14 @@ export function manageDSH(action, profile, root = here) {
       'A different installation exists. Manage it through DSH instead.')
     if (action === 'install') {
       assert(pkg.dsh?.profile?.bundles?.includes(bundleName), 'Installed but disabled. Review the profile before enabling.')
-      return
+      if (linked) return
     }
   } else if (action === 'uninstall') return
   const args = action === 'install' ? ['add', realpathSync(root)] : ['remove', bundleName]
   execFileSync(cli, ['plugin', '--profile', profile, ...args], { stdio: 'inherit' })
   const current = JSON.parse(read(manifest))
   assert.equal(current.dsh.profile.bundles.includes(bundleName), action === 'install')
+  if (action === 'install') assert.equal(realpathSync(binding), realpathSync(root))
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -10,7 +10,7 @@ Use Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack) in
 
 Open the page, select **EN**, and pick a workflow. Enter a task and copy the preview into your assistant. **Any chat** gives you a standalone request. **With pstack** refers to skills installed on the receiving host. The read-only option adds a request to avoid modifications. It cannot enforce file permissions.
 
-The page builds prompts locally without a model or API key. It saves only the language and bookmark IDs in local storage. The guide links to a standalone HTML download. Browser caching and local-file support depend on the device. The mobile UI targets MagicOS, HarmonyOS and HarmonyOS NEXT through the browser. We tested Chromium and WebKit with mobile layouts. Physical phones and native assistant integrations remain unverified.
+The page builds prompts locally without a model or API key. It saves only the language and bookmark IDs in local storage. All 84 entries have their own examples. The guide shows when the page is available offline and links to a standalone HTML download. On mobile, Back closes the library or guide before changing the selected item. Browser caching and local-file support depend on the device. The mobile UI targets MagicOS, HarmonyOS and HarmonyOS NEXT through the browser. We tested Chromium and WebKit with mobile layouts. Physical phones and native assistant integrations remain unverified.
 
 ## Choose a package
 
@@ -32,7 +32,7 @@ python3 install.py install codex claude-code --project "/path/to/project"
 python3 install.py check codex claude-code --project "/path/to/project"
 ```
 
-Use `--user` for the default personal layout or add `--skills-only` to skip new agent definitions. Keep the receipt. To remove one client, run `python3 install.py uninstall codex --project "/path/to/project"`. Shared files stay until the last registered target is removed. [Installation and recovery](portable.md).
+Run `python3 install.py check --project "/path/to/project"` to check all registered targets together. Use `--user` for the default personal layout or add `--skills-only` to skip new agent definitions. Keep the receipt. To remove one client, run `python3 install.py uninstall codex --project "/path/to/project"`. Shared files stay until the last registered target is removed. [Installation and recovery](portable.md).
 
 ## Standalone plugins
 

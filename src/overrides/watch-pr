@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+entry="$(dirname "$0")/run.ts"
+if command -v node >/dev/null && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)'; then
+  exec node --disable-warning=ExperimentalWarning "$entry" "$@"
+fi
+if command -v bun >/dev/null; then
+  exec bun "$entry" "$@"
+fi
+echo "watch-pr requires Node.js 24+ or Bun." >&2
+exit 127
