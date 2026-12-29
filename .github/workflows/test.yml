@@ -1,0 +1,27 @@
+name: Verify adapter packs
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build from the pinned upstream tree
+        run: python3 -B build.py
+      - name: Check both archives and installation behavior
+        run: |
+          python3 -B -m unittest discover -s tests -v
+          node --test tests/dsh.test.mjs
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Exercise the DSH runtime with a local model fixture
+        run: |
+          npm install --global --ignore-scripts @deepseek-ai/dsh@0.4.0-rc.1
+          node dist/dsh/dsh.mjs verify
+          node tests/probe_presets.mjs dist/dsh

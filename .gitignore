@@ -1,0 +1,16 @@
+/dist/
+/build/
+/.cache/
+*.tmp
+*.log
+**/__pycache__/
+*.py[cod]
+.DS_Store
+._*
+.env*
+*.pem
+*.key
+*.p12
+node_modules/
+*.local
+/.build-*/
