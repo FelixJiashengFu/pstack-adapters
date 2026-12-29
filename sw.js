@@ -1,5 +1,5 @@
 const prefix = 'pstack-adapters-' + self.registration.scope
-const current = prefix + '94ea08232a33d747'
+const current = prefix + 'f392e4d631b8d671'
 const urls = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'].map(
   name => new URL(name, self.registration.scope).href
 )
@@ -12,17 +12,22 @@ self.addEventListener('activate', event => {
   )).then(() => self.clients.claim()))
 })
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || !urls.includes(event.request.url)) return
+  if (event.request.method !== 'GET') return
+  const url = new URL(event.request.url)
+  url.hash = ''
+  if (event.request.mode === 'navigate') url.search = ''
+  const key = url.href
+  if (!urls.includes(key)) return
   event.respondWith(caches.open(current).then(async cache => {
     try {
       const response = await fetch(event.request)
       if (response.ok) {
-        await cache.put(event.request, response.clone())
+        await cache.put(key, response.clone()).catch(() => {})
         return response
       }
-      return (await cache.match(event.request)) || response
+      return (await cache.match(key)) || response
     } catch {
-      return (await cache.match(event.request)) || Response.error()
+      return (await cache.match(key)) || Response.error()
     }
   }))
 })
