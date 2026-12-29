@@ -19,7 +19,7 @@ python3 install.py install qwen kimi codebuddy --user
 python3 install.py check qwen kimi codebuddy --user
 ```
 
-Windows 可用 `py -3` 替换 `python3`，使用本地路径如 `--project "D:\work\demo"`。跨平台安装使用文件复制，不依赖符号链接。上游的部分辅助脚本需要 Bash、Bun 或 GitHub CLI。构建与完整运行时验证面向 macOS 和 Linux。
+Windows 可用 `py -3` 替换 `python3`，使用本地路径如 `--project "D:\work\demo"`。跨平台安装使用文件复制，不依赖符号链接。PR 状态工具可用 Node.js 24+ 或 Bun 运行，实际查询还需要 GitHub CLI。Windows 可运行 `node <技能目录>/pstack-poteto-mode/scripts/watch-pr/run.ts --help` 查看参数。构建与完整运行时验证面向 macOS 和 Linux。
 
 ## 常见选择
 
@@ -36,6 +36,13 @@ Windows 可用 `py -3` 替换 `python3`，使用本地路径如 `--project "D:\w
 查看[完整平台清单与来源](https://github.com/FelixJiashengFu/pstack-adapters/blob/main/docs/platforms.md)。个人级路径按宿主默认主目录布局生成。若你重定向了配置目录，优先使用项目级安装。部分客户端还会扫描其他平台的技能目录。发现重复条目时保留一份，让同一客户端只发现一种来源。
 
 ## 验收
+
+从 0.2.2 起，省略 `check` 后的平台名可以一次检查该作用域中的全部已登记目标。检查只读，会汇总缺失、过期、本地变动和 Unix 启动脚本权限异常。确认内容没有本地变动后，再次执行对应目标的 `install` 可以修复执行权限。
+
+```sh
+python3 install.py check --project "/path/to/project"
+python3 install.py check --user
+```
 
 1. 运行 `check` 核对已登记的文件内容。再重启助手或在可信项目中新建会话。
 2. 搜索 `pstack-poteto-help`，要求它推荐一个工作流。主入口是 `pstack-poteto-mode`，设置用 `pstack-setup`。Codex 可以使用 `$pstack-poteto-mode`，Pi 可以使用 `/skill:pstack-poteto-mode`。其他客户端可直接输入技能全名。
@@ -56,12 +63,13 @@ python3 install.py uninstall qwen --user
 ```
 
 - 保留项目根目录或主目录的 `.pstack-adapters.json`。它记录平台、作用域和相对路径的摘要，不包含密钥。项目级安装如需提交到版本库，应连同收据一起审查。已登记的共享目录在最后一个使用者卸载后才移除。
+- 安装时忽略解压包里的常见系统元数据。安装完成后，额外文件即使由 Finder 生成也会触发保护。旧版 PR 工具若曾生成 `scripts/node_modules`，先将其移到包外备份，确认数据完整再升级。
 - 发现外来同名路径、符号链接、目录联接、额外文件或本地修改时会停止。请先把要保留的内容移到单独的备份目录，确认原安装与备份完整后再重试。不要删除其他客户端的技能。
 - 正常写入失败会尝试回滚。进程被强制终止时可能留下 `.pstack-adapters.stage`。先确认安装进程已停止，备份这个目录和收据，对照 `previous/`、`new/` 与目标目录再恢复。遇到不明来源文件请保留副本。
 - 需要回到旧版时，用当前版本卸载本次新装的目标，再从对应旧版 Release 安装。DSH 和 Antigravity 使用各自的卸载命令。
 
 ## English quick reference
 
-Extract the universal ZIP into its own directory. Run the examples above there using Python 3.10+. Use `list` for target IDs. Choose an existing project root with `--project PATH` or the default home layout with `--user`. The installer requires an explicit scope. Pass `--dry-run` to preview, or `--skills-only` to skip adding agent files. Use `check` to verify the managed files and then check discovery in a new trusted session.
+Extract the universal ZIP into its own directory. Run the examples above there using Python 3.10+. Use `list` for target IDs. Choose an existing project root with `--project PATH` or the default home layout with `--user`. The installer requires an explicit scope. Pass `--dry-run` to preview, or `--skills-only` to skip adding agent files. Run `check` without target IDs to check all registered targets for the chosen scope. Use `check` with target IDs to verify just their managed files and then check discovery in a new trusted session.
 
 Keep the receipt. Shared paths stay until their last registered user is removed. On conflicts, back up local edits first. Use the same IDs and scope with `uninstall`. If interrupted, preserve the staging directory and its previous copies before recovery. The two standalone DSH and Antigravity packages have separate installation instructions.
